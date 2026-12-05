@@ -1,5 +1,5 @@
 import type { EpgProgramme } from "@core";
-import { Tv } from "lucide-react";
+import { ZenLiveTv as Tv } from "../zen-icons.js";
 import { TV_TEXT } from "../tv-metrics.js";
 
 export function formatGuideTime(date: Date): string {

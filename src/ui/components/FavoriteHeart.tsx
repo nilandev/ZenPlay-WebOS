@@ -1,4 +1,4 @@
-import { Heart } from "lucide-react";
+import { ZenMyList as Heart } from "../zen-icons.js";
 import { glassBlur } from "../perf-tier.js";
 
 export interface FavoriteHeartProps {

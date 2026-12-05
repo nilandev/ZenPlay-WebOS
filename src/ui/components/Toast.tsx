@@ -39,7 +39,7 @@ export function Toast({ message, tone = "success", onDismiss, durationMs = 5000 
         maxWidth: "70vw",
         padding: "1rem 1.75rem",
         borderRadius: 999,
-        background: "rgba(16,17,23,0.94)",
+        background: "rgba(24,25,28,0.94)",
         boxShadow: `0 1.5rem 3rem rgba(0,0,0,0.5), inset 0 0 0 1px ${tone === "error" ? "rgba(255,138,138,0.45)" : "rgba(74,222,128,0.4)"}`,
         color: "#fff",
         fontSize: TV_TEXT,

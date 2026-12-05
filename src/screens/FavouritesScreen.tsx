@@ -14,8 +14,9 @@ import {
   useIsFocused,
   useRemoteInput,
   type FocusNode,
+  ZenMyList,
 } from "@ui";
-import { Check, Heart, Pencil } from "lucide-react";
+import { Check, Pencil } from "lucide-react";
 import { getRecordsByIds } from "../catalog-store.js";
 import { loadFavorites, toggleFavorite } from "../profile-store.js";
 import { syncSource } from "../sync/sync-manager.js";
@@ -357,8 +358,8 @@ function EditButton({ isEditing, onClick }: { isEditing: boolean; onClick: () =>
           fontSize: TV_TEXT,
           fontWeight: 700,
           whiteSpace: "nowrap",
-          background: isFocused ? "#ffffff" : isEditing ? "rgba(224,51,47,0.25)" : "rgba(255,255,255,0.14)",
-          color: isFocused ? "#0b0c10" : "#ffffff",
+          background: isFocused ? "var(--focus)" : isEditing ? "rgba(224,51,47,0.25)" : "rgba(255,255,255,0.14)",
+          color: isFocused ? "var(--on-focus)" : "#ffffff",
           boxShadow: isFocused ? "0 1rem 2rem -0.5rem rgba(0,0,0,0.6)" : "inset 0 0 0 1px rgba(255,255,255,0.1)",
           transform: isFocused ? "scale(1.06)" : "scale(1)",
           transition: "transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1)",
@@ -375,7 +376,7 @@ function EditButton({ isEditing, onClick }: { isEditing: boolean; onClick: () =>
 function EmptyState(): JSX.Element {
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "1.25rem", minHeight: "60vh", padding: `0 ${BROWSE_SIDE_PADDING}` }}>
-      <Heart size="5rem" strokeWidth={1.5} color="var(--text-dim)" />
+      <ZenMyList size="5rem" strokeWidth={1.5} color="var(--text-dim)" />
       <h2 style={{ fontSize: "2.25rem", fontWeight: 800, color: "#fff", margin: 0 }}>Your list is empty</h2>
       <p style={{ fontSize: TV_TEXT, color: "var(--text-dim)", textAlign: "center", maxWidth: "48rem", lineHeight: 1.5, margin: 0 }}>
         Add channels with + My List in Live TV, series with + My List on their page, or long-press OK on any movie or series poster.

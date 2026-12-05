@@ -107,7 +107,7 @@ export function FocusCard({
           {badge && <div style={{ position: "absolute", top: "0.75rem", right: "0.75rem" }}>{badge}</div>}
           {progress !== undefined && (
             <div aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "0.3rem", background: "rgba(255,255,255,0.25)" }}>
-              <div style={{ width: `${Math.min(1, Math.max(0, progress)) * 100}%`, height: "100%", background: "var(--accent, #38bdf8)" }} />
+              <div style={{ width: `${Math.min(1, Math.max(0, progress)) * 100}%`, height: "100%", background: "var(--accent, #f5a524)" }} />
             </div>
           )}
         </LiftSurface>
@@ -163,7 +163,7 @@ export function FocusCard({
                 style={{
                   width: `${Math.min(1, Math.max(0, progress)) * 100}%`,
                   height: "100%",
-                  background: "var(--accent, #38bdf8)",
+                  background: "var(--accent, #f5a524)",
                   borderRadius: 999,
                 }}
               />

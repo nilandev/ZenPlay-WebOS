@@ -9,7 +9,7 @@ export interface TvButtonProps {
   label: string;
   icon?: LucideIcon;
   onSelect: () => void;
-  /** "primary" fills the idle button with the accent (the screen's main action); "danger" tints it red (Delete). Focus is always solid white. */
+  /** "primary" is the screen's main action: a lit accent pill at rest; "danger" tints it red (Delete). Focus fills with the accent (red for danger). */
   variant?: "default" | "primary" | "danger";
   /** Rendered dimmed and not focusable (the owner should leave it out of the graph). */
   disabled?: boolean;
@@ -18,15 +18,18 @@ export interface TvButtonProps {
 }
 
 /**
- * The app's standard TV pill button: translucent when idle, solid white with
- * dark text and a slight lift when focused (the same language as the series
- * detail actions, "+ My List" and "Edit My List"). Only transform animates.
+ * The app's standard TV pill button: translucent when idle, solid accent with
+ * dark text, a warm glow and a slight lift when focused. The primary one is
+ * tinted with the accent and rimmed in it at rest, so the main action stands
+ * out before the remote reaches it. Only transform animates.
  * The Focusable is sized to the button, not the default 100% width.
  */
 export function TvButton({ id, label, icon: Icon, onSelect, variant = "default", disabled = false, busy = false }: TvButtonProps): JSX.Element {
   const isFocused = useIsFocused(id);
-  const idleBackground = variant === "danger" ? "rgba(224,51,47,0.2)" : variant === "primary" ? "var(--accent)" : "rgba(255,255,255,0.12)";
-  const idleColor = variant === "danger" ? "#ff8a8a" : variant === "primary" ? "#062028" : "#ffffff";
+  const idleBackground = variant === "danger" ? "rgba(224,51,47,0.2)" : variant === "primary" ? "var(--accent-tint)" : "rgba(255,255,255,0.1)";
+  const idleColor = variant === "danger" ? "#ff8a8a" : "#ffffff";
+  const idleRing = variant === "primary" ? "inset 0 0 0 2px var(--accent)" : "inset 0 0 0 1px rgba(255,255,255,0.08)";
+  const focusBackground = variant === "danger" ? "#ff6b6b" : "var(--focus)";
 
   const button = (
     <button
@@ -42,11 +45,14 @@ export function TvButton({ id, label, icon: Icon, onSelect, variant = "default",
         border: "none",
         borderRadius: 999,
         fontSize: TV_TEXT,
-        fontWeight: 700,
+        fontWeight: 600,
+        fontFamily: "var(--font-brand)",
         whiteSpace: "nowrap",
-        background: isFocused ? "#ffffff" : idleBackground,
-        color: isFocused ? (variant === "danger" ? "#b3261e" : "#0b0c10") : idleColor,
-        boxShadow: isFocused ? "0 1rem 2rem -0.5rem rgba(0,0,0,0.6)" : "inset 0 0 0 1px rgba(255,255,255,0.08)",
+        background: isFocused ? focusBackground : idleBackground,
+        color: isFocused ? (variant === "danger" ? "#2b0000" : "var(--on-focus)") : idleColor,
+        boxShadow: isFocused
+          ? `0 1rem 2rem -0.5rem rgba(0,0,0,0.6), 0 0 2rem -0.25rem ${variant === "danger" ? "rgba(255,107,107,0.45)" : "var(--accent-glow)"}`
+          : idleRing,
         transform: isFocused ? "scale(1.06)" : "scale(1)",
         transition: "transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1)",
         opacity: disabled ? 0.35 : 1,

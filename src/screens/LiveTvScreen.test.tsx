@@ -221,7 +221,7 @@ describe("LiveTvScreen", () => {
     await flush();
 
     const myList = screen.getByRole("button", { name: "My List 1" });
-    expect(myList.querySelector("svg")?.getAttribute("class")).toContain("lucide-heart");
+    expect(myList.querySelector("svg")?.getAttribute("class")).toContain("lucide-zen-my-list");
     await act(async () => {
       myList.click();
     });

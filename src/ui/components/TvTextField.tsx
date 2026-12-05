@@ -23,9 +23,10 @@ export function focusTvTextField(id: string): void {
 
 /**
  * A labelled text field for the remote. The Focusable is a proxy around a
- * native input: D-pad focus lands on the field (white ring, "Press OK to
+ * native input: D-pad focus lands on the field (accent ring, "Press OK to
  * type"), and OK — via the owner's graph node calling focusTvTextField —
- * gives the input DOM focus so the platform keyboard opens (accent ring).
+ * gives the input DOM focus so the platform keyboard opens (accent ring
+ * with a warm glow).
  * While typing, the document-level remote handler steps aside and this
  * input's own key handler takes over: OK or Up/Down leave the field and
  * move focus on, Back only closes the keyboard (not the screen), and
@@ -34,7 +35,11 @@ export function focusTvTextField(id: string): void {
 export function TvTextField({ id, label, value, onChange, platform, placeholder, type = "text" }: TvTextFieldProps): JSX.Element {
   const isFocused = useIsFocused(id);
   const [isEditing, setIsEditing] = useState(false);
-  const ring = isEditing ? "var(--accent)" : isFocused ? "#ffffff" : "transparent";
+  const ring = isEditing
+    ? "0 0 0 3px var(--accent), 0 0 1.5rem -0.25rem var(--accent-glow)"
+    : isFocused
+      ? "0 0 0 3px var(--focus)"
+      : "0 0 0 1px rgba(255,255,255,0.12)";
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>): void {
     if (event.key === "Backspace") return; // deletes a character (the web keymap otherwise reads it as Back)
@@ -57,10 +62,8 @@ export function TvTextField({ id, label, value, onChange, platform, placeholder,
   return (
     <Focusable id={id} style={{ height: "auto" }}>
       <label style={{ display: "flex", flexDirection: "column", gap: "0.625rem" }}>
-        <span style={{ fontSize: TV_TEXT, fontWeight: 600, color: isFocused ? "#fff" : "var(--text-dim)" }}>{label}</span>
-        <span
-          style={{ position: "relative", display: "block", borderRadius: "0.875rem", boxShadow: `0 0 0 3px ${ring}`, transition: "box-shadow 160ms ease-out" }}
-        >
+        <span style={{ fontSize: TV_TEXT, fontWeight: 600, fontFamily: "var(--font-brand)", color: isFocused ? "#fff" : "var(--text-dim)" }}>{label}</span>
+        <span style={{ position: "relative", display: "block", borderRadius: 999, boxShadow: ring, transition: "box-shadow 160ms ease-out" }}>
           <input
             data-tv-field={id}
             type={type}
@@ -78,10 +81,10 @@ export function TvTextField({ id, label, value, onChange, platform, placeholder,
               width: "100%",
               boxSizing: "border-box",
               fontSize: "1.5rem",
-              padding: isFocused ? "1rem 13rem 1rem 1.25rem" : "1rem 1.25rem",
-              borderRadius: "0.875rem",
+              padding: isFocused ? "1rem 13rem 1rem 1.75rem" : "1rem 1.75rem",
+              borderRadius: 999,
               border: "none",
-              background: "rgba(255,255,255,0.08)",
+              background: "linear-gradient(90deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02))",
               color: "#fff",
               boxShadow: "none",
               outline: "none",
@@ -93,7 +96,7 @@ export function TvTextField({ id, label, value, onChange, platform, placeholder,
               aria-hidden
               style={{
                 position: "absolute",
-                right: "1.25rem",
+                right: "1.75rem",
                 top: "50%",
                 transform: "translateY(-50%)",
                 fontSize: "1.125rem",

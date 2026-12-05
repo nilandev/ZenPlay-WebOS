@@ -1,5 +1,6 @@
 import type { Channel, EpgProgramme, NowNext } from "@core";
-import { Check, Plus, Tv } from "lucide-react";
+import { Check, Plus } from "lucide-react";
+import { ZenLiveTv as Tv } from "../zen-icons.js";
 import { Focusable } from "../focus/Focusable.js";
 import { useIsFocused } from "../focus/focus-store.js";
 import { SECTION_ICONS } from "../section-icons.js";
@@ -131,8 +132,8 @@ function FavoriteButton({ id, isFavorite, onToggle }: { id: string; isFavorite: 
           fontSize: TV_TEXT,
           fontWeight: 700,
           whiteSpace: "nowrap",
-          background: isFocused ? "#ffffff" : "rgba(255,255,255,0.12)",
-          color: isFocused ? "#0b0c10" : "#ffffff",
+          background: isFocused ? "var(--focus)" : "rgba(255,255,255,0.12)",
+          color: isFocused ? "var(--on-focus)" : "#ffffff",
           boxShadow: isFocused ? "0 1rem 2rem -0.5rem rgba(0,0,0,0.6)" : "inset 0 0 0 1px rgba(255,255,255,0.1)",
           transform: isFocused ? "scale(1.06)" : "scale(1)",
           transition: "transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1)",
@@ -223,7 +224,7 @@ function NowProgramme({ programme }: { programme: EpgProgramme }): JSX.Element {
         </span>
       </div>
       <div aria-hidden style={{ marginTop: "0.875rem", height: "0.375rem", borderRadius: 999, background: "rgba(255,255,255,0.15)", overflow: "hidden" }}>
-        <div style={{ width: `${progress * 100}%`, height: "100%", borderRadius: 999, background: "var(--accent, #38bdf8)" }} />
+        <div style={{ width: `${progress * 100}%`, height: "100%", borderRadius: 999, background: "var(--accent, #f5a524)" }} />
       </div>
       {programme.description && (
         <p
@@ -255,8 +256,8 @@ function ProgrammeLabel({ text, accent = false }: { text: string; accent?: boole
         letterSpacing: "0.08em",
         padding: "0.25rem 0.625rem",
         borderRadius: "0.375rem",
-        background: accent ? "var(--accent, #38bdf8)" : "rgba(255,255,255,0.12)",
-        color: accent ? "#062028" : "rgba(235,236,242,0.85)",
+        background: accent ? "var(--accent, #f5a524)" : "rgba(255,255,255,0.12)",
+        color: accent ? "var(--on-accent, #120d04)" : "rgba(235,236,242,0.85)",
       }}
     >
       {text}

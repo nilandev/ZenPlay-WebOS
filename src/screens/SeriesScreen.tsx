@@ -721,7 +721,7 @@ export function SeriesScreen({
           marginBottom: "0.5rem",
           // A soft fade (not a solid band) so posters scrolling under the
           // bar stay out of the title while the mesh still shows.
-          background: "linear-gradient(180deg, rgba(8,9,11,0.85) 0%, rgba(8,9,11,0.6) 65%, rgba(8,9,11,0) 100%)",
+          background: "linear-gradient(180deg, rgba(10,10,11,0.85) 0%, rgba(10,10,11,0.6) 65%, rgba(10,10,11,0) 100%)",
         }}
       >
         <div style={{ minWidth: 0 }}>
@@ -812,7 +812,7 @@ function SeriesHero({
               background:
                 // Solid behind the text column, clearing to the right; plus a
                 // fade into the page at the bottom.
-                "linear-gradient(90deg, rgba(8,9,11,1) 0%, rgba(8,9,11,0.88) 30%, rgba(8,9,11,0.4) 55%, rgba(8,9,11,0) 80%), linear-gradient(0deg, rgba(8,9,11,1) 0%, rgba(8,9,11,0) 45%)",
+                "linear-gradient(90deg, rgba(10,10,11,1) 0%, rgba(10,10,11,0.88) 30%, rgba(10,10,11,0.4) 55%, rgba(10,10,11,0) 80%), linear-gradient(0deg, rgba(10,10,11,1) 0%, rgba(10,10,11,0) 45%)",
             }}
           />
         </div>
@@ -919,8 +919,8 @@ function DetailActionButton({ id, icon: Icon, label, onSelect }: { id: string; i
           fontSize: TV_TEXT,
           fontWeight: 700,
           whiteSpace: "nowrap",
-          background: isFocused ? "#ffffff" : "rgba(255,255,255,0.14)",
-          color: isFocused ? "#0b0c10" : "#ffffff",
+          background: isFocused ? "var(--focus)" : "rgba(255,255,255,0.14)",
+          color: isFocused ? "var(--on-focus)" : "#ffffff",
           boxShadow: isFocused ? "0 1rem 2rem -0.5rem rgba(0,0,0,0.6)" : "inset 0 0 0 1px rgba(255,255,255,0.1)",
           transform: isFocused ? "scale(1.06)" : "scale(1)",
           transition: "transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1)",
@@ -979,8 +979,8 @@ function SeasonTab({ season, isActive, onSelect }: { season: number; isActive: b
           fontSize: TV_TEXT,
           fontWeight: isActive || isFocused ? 700 : 500,
           whiteSpace: "nowrap",
-          background: isFocused ? "#ffffff" : isActive ? "rgba(255,255,255,0.16)" : "transparent",
-          color: isFocused ? "#0b0c10" : isActive ? "#ffffff" : "rgba(235,236,242,0.7)",
+          background: isFocused ? "var(--focus)" : isActive ? "rgba(255,255,255,0.16)" : "transparent",
+          color: isFocused ? "var(--on-focus)" : isActive ? "#ffffff" : "rgba(235,236,242,0.7)",
           transform: isFocused ? "scale(1.05)" : "scale(1)",
           transition: "transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1)",
           cursor: "pointer",
@@ -1036,7 +1036,7 @@ function EpisodeCard({ episode, progress, onSelect }: { episode: SeriesEpisode; 
           )}
           {progress !== undefined && (
             <div aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "0.3rem", background: "rgba(255,255,255,0.25)" }}>
-              <div style={{ width: `${Math.min(1, Math.max(0, progress)) * 100}%`, height: "100%", background: "var(--accent, #38bdf8)" }} />
+              <div style={{ width: `${Math.min(1, Math.max(0, progress)) * 100}%`, height: "100%", background: "var(--accent, #f5a524)" }} />
             </div>
           )}
         </div>

@@ -16,14 +16,15 @@ interface MeshBlob {
 }
 
 /**
- * The three colour washes of the mesh — blue upper-left, violet upper-right,
- * teal low-centre — each drifting on its own slow cycle so the combined
- * lighting keeps shifting without ever visibly repeating.
+ * The washes over the stage, the same as the phone and Android TV apps: the
+ * stage itself is a neutral gradient from charcoal to near-black (see the
+ * root below); over it drift a faint light sheen upper-right and the barest
+ * warmth upper-left — depth rather than flat black, with no colour cast, so
+ * artwork and the amber accent stay the only colour on screen.
  */
 const BLOBS: MeshBlob[] = [
-  { name: "mesh-blob-blue", color: "rgba(59,90,220,0.3)", width: "75vw", height: "65vw", left: "-12vw", top: "-22vw", to: "translate(14vw, 10vh) scale(1.15)", durationS: 23 },
-  { name: "mesh-blob-violet", color: "rgba(130,60,200,0.24)", width: "70vw", height: "60vw", left: "40vw", top: "-20vw", to: "translate(-12vw, 14vh) scale(1.1)", durationS: 29 },
-  { name: "mesh-blob-teal", color: "rgba(20,140,140,0.24)", width: "72vw", height: "55vw", left: "14vw", top: "45vh", to: "translate(8vw, -16vh) scale(1.2)", durationS: 34 },
+  { name: "mesh-blob-sheen", color: "rgba(255,255,255,0.05)", width: "75vw", height: "65vw", left: "45vw", top: "-32vw", to: "translate(-10vw, 10vh) scale(1.1)", durationS: 29 },
+  { name: "mesh-blob-warm", color: "rgba(184,102,26,0.07)", width: "70vw", height: "60vw", left: "-24vw", top: "-28vw", to: "translate(12vw, 8vh) scale(1.12)", durationS: 23 },
 ];
 
 export interface MeshBackgroundProps {
@@ -40,7 +41,7 @@ export interface MeshBackgroundProps {
 }
 
 /**
- * Shared dark-charcoal backdrop with slowly drifting colour washes
+ * Shared charcoal-to-black backdrop with slowly drifting colour washes
  * ("dynamic lighting"), used across Home, Live TV, Guide, Favourites and
  * the profile/settings screens so they read as one app.
  *
@@ -51,9 +52,9 @@ export interface MeshBackgroundProps {
  * viewport-sized gradients on the main thread every frame; that's why it
  * had been frozen on TVs.) Respects prefers-reduced-motion.
  */
-export function MeshBackground({ children, animate = !LITE_EFFECTS, baseColor = "#08090b" }: MeshBackgroundProps): JSX.Element {
+export function MeshBackground({ children, animate = !LITE_EFFECTS, baseColor = "#0a0a0b" }: MeshBackgroundProps): JSX.Element {
   return (
-    <div style={{ minHeight: "100vh", position: "relative", backgroundColor: baseColor }}>
+    <div style={{ minHeight: "100vh", position: "relative", backgroundColor: baseColor, backgroundImage: "linear-gradient(180deg, #17181c 0%, #0b0b0d 50%, #060607 100%)" }}>
       <div aria-hidden style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
         {BLOBS.map((blob) => (
           <div

@@ -528,7 +528,7 @@ export function VodScreen({ source, platform, profile, onPlay, onBack, onOpenSea
           marginBottom: "0.5rem",
           // A soft fade (not a solid band) so posters scrolling under the
           // bar stay out of the title while the mesh still shows.
-          background: "linear-gradient(180deg, rgba(8,9,11,0.85) 0%, rgba(8,9,11,0.6) 65%, rgba(8,9,11,0) 100%)",
+          background: "linear-gradient(180deg, rgba(10,10,11,0.85) 0%, rgba(10,10,11,0.6) 65%, rgba(10,10,11,0) 100%)",
         }}
       >
         <div style={{ minWidth: 0 }}>

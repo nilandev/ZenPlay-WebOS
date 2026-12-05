@@ -68,7 +68,19 @@ export function Shelf<T>({ title, items, getId, renderItem, trailing, trailingId
 
   return (
     <section ref={sectionRef} style={{ marginBottom: "2.5rem" }}>
-      {title && <h2 style={{ fontSize: TV_HEADING, fontWeight: 700, margin: `0 0 -0.5rem ${leftInset}` }}>{title}</h2>}
+      {title && (
+        // The title in the accent, as on the other ZenPlay apps.
+        <h2
+          style={{
+            fontSize: TV_HEADING,
+            fontWeight: 600,
+            color: "var(--accent)",
+            margin: `0 0 -0.5rem ${leftInset}`,
+          }}
+        >
+          {title}
+        </h2>
+      )}
       <div
         ref={trackRef}
         style={{

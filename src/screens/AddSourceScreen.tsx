@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PlatformId, PlaylistSource } from "@core";
 import {
   BROWSE_SIDE_PADDING,
+  FilmStripBackdrop,
   Focusable,
   focusTvTextField,
   MeshBackground,
@@ -247,8 +248,10 @@ export function AddSourceScreen({ onSourceAdded, onCancel, platform }: AddSource
 
   return (
     <MeshBackground>
+      <FilmStripBackdrop />
       <div
         style={{
+          position: "relative",
           minHeight: "100vh",
           boxSizing: "border-box",
           display: "flex",
@@ -258,7 +261,7 @@ export function AddSourceScreen({ onSourceAdded, onCancel, platform }: AddSource
         }}
       >
         <section style={{ width: "36rem", flexShrink: 0 }}>
-          <h1 style={{ fontSize: "3rem", fontWeight: 800, color: "#fff", margin: 0, lineHeight: 1.15 }}>
+          <h1 style={{ fontSize: "3rem", fontWeight: 700, color: "var(--accent)", margin: 0, lineHeight: 1.15 }}>
             {isFirstRun ? "Add your playlist" : "Add a Playlist"}
           </h1>
           <p style={{ fontSize: TV_TEXT, color: "var(--text-dim)", margin: "0.75rem 0 2.5rem", lineHeight: 1.5 }}>
@@ -290,7 +293,7 @@ export function AddSourceScreen({ onSourceAdded, onCancel, platform }: AddSource
             minWidth: 0,
             padding: "2.5rem 3rem",
             borderRadius: "1.75rem",
-            background: "rgba(16,17,23,0.72)",
+            background: "rgba(24,25,28,0.72)",
             boxShadow: "0 2rem 4rem rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.08)",
           }}
         >
@@ -361,8 +364,8 @@ function ModeCard({
           border: "none",
           borderRadius: "1.25rem",
           textAlign: "left",
-          background: isFocused ? "#ffffff" : selected ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.06)",
-          color: isFocused ? "#0b0c10" : "#fff",
+          background: isFocused ? "var(--focus)" : selected ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.06)",
+          color: isFocused ? "var(--on-focus)" : "#fff",
           boxShadow: isFocused
             ? "0 1rem 2rem -0.5rem rgba(0,0,0,0.6)"
             : selected
@@ -373,14 +376,14 @@ function ModeCard({
           cursor: "pointer",
         }}
       >
-        <Icon size="2.25rem" strokeWidth={1.75} color={isFocused ? "#0b0c10" : "var(--accent)"} style={{ flexShrink: 0 }} />
+        <Icon size="2.25rem" strokeWidth={1.75} color={isFocused ? "var(--on-focus)" : "var(--accent)"} style={{ flexShrink: 0 }} />
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: "block", fontSize: "1.625rem", fontWeight: 700 }}>{title}</span>
           <span style={{ display: "block", fontSize: "1.125rem", marginTop: "0.25rem", color: isFocused ? "#3a3d45" : "var(--text-dim)" }}>
             {description}
           </span>
         </span>
-        {selected && <Check size="1.75rem" strokeWidth={2.5} color={isFocused ? "#0b0c10" : "var(--accent)"} style={{ flexShrink: 0 }} />}
+        {selected && <Check size="1.75rem" strokeWidth={2.5} color={isFocused ? "var(--on-focus)" : "var(--accent)"} style={{ flexShrink: 0 }} />}
       </button>
     </Focusable>
   );

@@ -660,7 +660,7 @@ function Page({ title, subtitle, showDisclaimer = true, children }: { title: str
         <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "0.75rem", paddingBottom: "2rem" }}>{children}</div>
         {showDisclaimer && (
           // A fixed footer, always visible below the picker (docs/kids-profile.md §5.2 #3).
-          <div style={{ position: "sticky", bottom: 0, padding: "1rem 0 2rem", background: "linear-gradient(180deg, rgba(8,9,11,0) 0%, rgba(8,9,11,0.92) 30%)" }}>
+          <div style={{ position: "sticky", bottom: 0, padding: "1rem 0 2rem", background: "linear-gradient(180deg, rgba(10,10,11,0) 0%, rgba(10,10,11,0.92) 30%)" }}>
             <ParentalDisclaimer compact />
           </div>
         )}
@@ -692,14 +692,14 @@ function rowStyle(isFocused: boolean): React.CSSProperties {
     borderRadius: "1.125rem",
     background: isFocused ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.07)",
     boxShadow: isFocused ? "0 1rem 2rem -0.75rem rgba(0,0,0,0.6)" : "inset 0 0 0 1px rgba(255,255,255,0.06)",
-    color: isFocused ? "#0b0c10" : "#ffffff",
+    color: isFocused ? "var(--on-focus)" : "#ffffff",
     textAlign: "left",
     cursor: "pointer",
   };
 }
 
 function dim(isFocused: boolean): string {
-  return isFocused ? "rgba(11,12,16,0.65)" : "rgba(235,236,242,0.6)";
+  return isFocused ? "rgba(12,12,14,0.65)" : "rgba(235,236,242,0.6)";
 }
 
 function ActionRow({ id, label, description, value, icon, onSelect }: { id: string; label: string; description?: string; value?: string; icon?: boolean; onSelect: () => void }): JSX.Element {
@@ -770,8 +770,8 @@ function DecisionButton({ id, label, isSelected, onClick }: { id: string; label:
           fontSize: TV_TEXT,
           fontWeight: isSelected || isFocused ? 700 : 500,
           whiteSpace: "nowrap",
-          background: isFocused ? "#ffffff" : isSelected ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.06)",
-          color: isFocused ? "#0b0c10" : isSelected ? "#ffffff" : "rgba(235,236,242,0.75)",
+          background: isFocused ? "var(--focus)" : isSelected ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.06)",
+          color: isFocused ? "var(--on-focus)" : isSelected ? "#ffffff" : "rgba(235,236,242,0.75)",
           transform: isFocused ? "scale(1.06)" : "scale(1)",
           transition: "transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1)",
           cursor: "pointer",

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Tv } from "lucide-react";
+import { ZenLiveTv as Tv } from "../zen-icons.js";
 import { HlsPlayerEngine, type PlaybackProgress, type PlayerEngine, type PlayerError } from "@player";
 import { registerVideoDonor, takeParkedVideo } from "../video-handoff.js";
 

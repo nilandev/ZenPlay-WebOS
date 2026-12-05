@@ -117,8 +117,8 @@ function SeasonChip({ season, isActive, onClick }: { season: number; isActive: b
           fontSize: TV_TEXT,
           fontWeight: 700,
           whiteSpace: "nowrap",
-          background: isFocused ? "#fff" : isActive ? "rgba(255,255,255,0.2)" : "transparent",
-          color: isFocused ? "#0b0c10" : isActive ? "#fff" : "rgba(255,255,255,0.6)",
+          background: isFocused ? "var(--focus)" : isActive ? "rgba(255,255,255,0.2)" : "transparent",
+          color: isFocused ? "var(--on-focus)" : isActive ? "#fff" : "rgba(255,255,255,0.6)",
           boxShadow: isActive && !isFocused ? "inset 0 0 0 1px rgba(255,255,255,0.3)" : "none",
           cursor: "pointer",
         }}
@@ -144,7 +144,7 @@ function EpisodeThumb({ episode, isCurrent, onClick }: { episode: SeriesEpisode;
             borderRadius: "0.875rem",
             overflow: "hidden",
             background: "rgba(255,255,255,0.06)",
-            boxShadow: isFocused ? "0 0 0 0.25rem #fff, 0 1.25rem 2.5rem -0.75rem rgba(0,0,0,0.8)" : "none",
+            boxShadow: isFocused ? "0 0 0 0.25rem var(--focus), 0 1.25rem 2.5rem -0.75rem rgba(0,0,0,0.8)" : "none",
             transform: isFocused ? "scale(1.05)" : "scale(1)",
             transition: "transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1)",
           }}
@@ -159,7 +159,7 @@ function EpisodeThumb({ episode, isCurrent, onClick }: { episode: SeriesEpisode;
                 padding: "0.25rem 0.75rem",
                 borderRadius: "0.5rem",
                 background: "var(--accent)",
-                color: "#062028",
+                color: "var(--on-accent, #120d04)",
                 fontSize: "1rem",
                 fontWeight: 800,
               }}

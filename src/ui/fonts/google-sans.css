@@ -1,0 +1,12 @@
+/*
+ * Google Sans (SIL Open Font License, see GOOGLE-SANS-OFL.txt): the face for
+ * every piece of text in the app, shared with the Android, iOS and Android TV
+ * apps. It ships with the app because TVs don't have it installed. Four static
+ * weights, cut from the variable font and trimmed to Latin, Latin Extended,
+ * Greek and Cyrillic; other scripts fall back to the TV's own font.
+ */
+@font-face { font-family: "Google Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("./google-sans-regular.woff") format("woff"); }
+@font-face { font-family: "Google Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("./google-sans-medium.woff") format("woff"); }
+@font-face { font-family: "Google Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("./google-sans-semibold.woff") format("woff"); }
+/* Bold covers 700 and up, so the heavier weights some screens ask for land here rather than being faked. */
+@font-face { font-family: "Google Sans"; font-style: normal; font-weight: 700 900; font-display: swap; src: url("./google-sans-bold.woff") format("woff"); }

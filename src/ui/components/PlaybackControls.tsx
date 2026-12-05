@@ -343,7 +343,7 @@ function SeekBar({ progressRatio, previewLabel }: { progressRatio: number; previ
               padding: "0.5rem 1rem",
               borderRadius: "0.625rem",
               background: "#fff",
-              color: "#0b0c10",
+              color: "#0c0c0e",
               fontSize: TV_TEXT,
               fontWeight: 700,
               fontVariantNumeric: "tabular-nums",
@@ -466,7 +466,7 @@ function AudioSubtitlesPanel({
           padding: `3.5rem ${BROWSE_SIDE_PADDING} 3rem 3rem`,
           display: "flex",
           flexDirection: "column",
-          background: "linear-gradient(270deg, rgba(10,11,15,0.97) 0%, rgba(10,11,15,0.93) 80%, rgba(10,11,15,0.8) 100%)",
+          background: "linear-gradient(270deg, rgba(12,12,14,0.97) 0%, rgba(12,12,14,0.93) 80%, rgba(12,12,14,0.8) 100%)",
           boxShadow: "-2rem 0 4rem rgba(0,0,0,0.5)",
           zIndex: 60,
         }}
@@ -548,15 +548,15 @@ function MenuRow({ id, label, isActive, onClick }: { id: string; label: string; 
           border: "none",
           borderRadius: "0.75rem",
           textAlign: "left",
-          background: isFocused ? "#ffffff" : "transparent",
-          color: isFocused ? "#0b0c10" : isActive ? "#fff" : "rgba(255,255,255,0.7)",
+          background: isFocused ? "var(--focus)" : "transparent",
+          color: isFocused ? "var(--on-focus)" : isActive ? "#fff" : "rgba(255,255,255,0.7)",
           fontSize: TV_TEXT,
           fontWeight: isActive ? 700 : 500,
           cursor: "pointer",
         }}
       >
         <span style={{ width: "1.5rem", flexShrink: 0, display: "flex" }}>
-          {isActive && <Check size="1.5rem" strokeWidth={3} color={isFocused ? "#0b0c10" : "var(--accent)"} />}
+          {isActive && <Check size="1.5rem" strokeWidth={3} color={isFocused ? "var(--on-focus)" : "var(--accent)"} />}
         </span>
         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
       </button>

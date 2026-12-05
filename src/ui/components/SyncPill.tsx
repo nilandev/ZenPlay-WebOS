@@ -19,7 +19,7 @@ export function SyncPill({ label }: { label: string }): JSX.Element {
         gap: "0.5rem",
         padding: "0.5rem 1rem",
         borderRadius: 999,
-        background: "rgba(16,17,23,0.82)",
+        background: "rgba(24,25,28,0.82)",
         boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.1)",
         color: "rgba(235,236,242,0.85)",
         fontSize: "1rem",

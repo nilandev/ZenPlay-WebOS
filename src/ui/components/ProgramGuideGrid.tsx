@@ -289,8 +289,8 @@ export const ProgramGuideGrid = memo(function ProgramGuideGrid({
                 transform: "translateX(-50%)",
                 padding: "0.125rem 0.5rem",
                 borderRadius: "0.375rem",
-                background: "var(--accent, #38bdf8)",
-                color: "#062028",
+                background: "var(--accent, #f5a524)",
+                color: "var(--on-accent, #120d04)",
                 fontSize: "0.875rem",
                 fontWeight: 800,
                 letterSpacing: "0.06em",
@@ -330,8 +330,8 @@ export const ProgramGuideGrid = memo(function ProgramGuideGrid({
               bottom: 0,
               left: `calc(${CHANNEL_COLUMN_REM}rem + ${nowX}px)`,
               width: 2,
-              background: "var(--accent, #38bdf8)",
-              boxShadow: "0 0 0.75rem rgba(56,189,248,0.6)",
+              background: "var(--accent, #f5a524)",
+              boxShadow: "0 0 0.75rem var(--accent-glow)",
               pointerEvents: "none",
             }}
           />
@@ -444,7 +444,7 @@ const GuideCell = memo(function GuideCell({
       : tone === "future"
         ? "rgba(255,255,255,0.08)"
         : "rgba(255,255,255,0.04)";
-  const color = isFocused ? "#0b0c10" : tone === "past" || tone === "empty" ? "rgba(235,236,242,0.5)" : "#ffffff";
+  const color = isFocused ? "var(--on-focus)" : tone === "past" || tone === "empty" ? "rgba(235,236,242,0.5)" : "#ffffff";
 
   return (
     <div style={{ position: "absolute", top: 0, bottom: 0, left: left + 2, width: Math.max(0, width - 4) }}>
@@ -458,7 +458,7 @@ const GuideCell = memo(function GuideCell({
             background,
             color,
             overflow: "hidden",
-            boxShadow: tone === "live" && !isFocused ? "inset 0.25rem 0 0 var(--accent, #38bdf8)" : undefined,
+            boxShadow: tone === "live" && !isFocused ? "inset 0.25rem 0 0 var(--accent, #f5a524)" : undefined,
           }}
         >
           <div style={{ fontSize: "1.25rem", fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</div>

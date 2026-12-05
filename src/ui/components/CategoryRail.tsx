@@ -156,7 +156,7 @@ export function CategoryRail({ title, items, activeId, onSelect, rightEntryId, s
           flexDirection: "column",
           padding: "1.75rem 1rem 1.5rem 1.5rem",
           boxSizing: "border-box",
-          background: "#101117",
+          background: "#18191c",
           boxShadow: "2rem 0 4rem rgba(0,0,0,0.5)",
           transform: isExpanded ? "translateX(0)" : "translateX(-100%)",
           transition: `transform ${RAIL_TRANSITION}`,
@@ -193,11 +193,11 @@ function RailSectionHeader({ label }: { label: string }): JSX.Element {
         fontWeight: 800,
         letterSpacing: "0.1em",
         textTransform: "uppercase",
-        color: "var(--accent, #38bdf8)",
+        color: "var(--accent, #f5a524)",
       }}
     >
       <span style={{ whiteSpace: "nowrap" }}>{label}</span>
-      <span aria-hidden style={{ flex: 1, height: 2, borderRadius: 999, background: "linear-gradient(90deg, var(--accent, #38bdf8) 0%, rgba(255,255,255,0) 100%)", opacity: 0.5 }} />
+      <span aria-hidden style={{ flex: 1, height: 2, borderRadius: 999, background: "linear-gradient(90deg, var(--accent, #f5a524) 0%, rgba(255,255,255,0) 100%)", opacity: 0.5 }} />
     </div>
   );
 }
@@ -239,14 +239,14 @@ const CategoryRailRow = memo(function CategoryRailRow({
           fontSize: RAIL_ROW_SIZE,
           fontWeight: isActive || isFocused ? 700 : 500,
           background: isFocused ? "rgba(255,255,255,0.94)" : "transparent",
-          color: isFocused ? "#0b0c10" : isActive ? "#ffffff" : "rgba(235,236,242,0.7)",
+          color: isFocused ? "var(--on-focus)" : isActive ? "#ffffff" : "rgba(235,236,242,0.7)",
           cursor: "pointer",
         }}
       >
         {isActive && !isFocused && (
           <span
             aria-hidden
-            style={{ position: "absolute", left: 0, top: "25%", bottom: "25%", width: "0.25rem", borderRadius: 999, background: "var(--accent, #38bdf8)" }}
+            style={{ position: "absolute", left: 0, top: "25%", bottom: "25%", width: "0.25rem", borderRadius: 999, background: "var(--accent, #f5a524)" }}
           />
         )}
         <span style={{ display: "flex", alignItems: "center", gap: "0.75rem", minWidth: 0 }}>

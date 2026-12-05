@@ -245,7 +245,7 @@ const ChannelRow = memo(function ChannelRow({
           borderRadius: "0.875rem",
           border: "none",
           background: isFocused ? "rgba(255,255,255,0.94)" : isActive ? "rgba(255,255,255,0.08)" : "transparent",
-          color: isFocused ? "#0b0c10" : isActive ? "#ffffff" : "rgba(235,236,242,0.78)",
+          color: isFocused ? "var(--on-focus)" : isActive ? "#ffffff" : "rgba(235,236,242,0.78)",
           fontWeight: isActive || isFocused ? 700 : 500,
           fontSize: TV_TEXT,
           cursor: "pointer",

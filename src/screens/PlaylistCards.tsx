@@ -29,7 +29,7 @@ const EXPIRY_WARNING_DAYS = 7;
 function tileFocusStyle(isFocused: boolean, idle: { background: string; boxShadow?: string }): React.CSSProperties {
   return {
     background: isFocused ? "rgba(255,255,255,0.1)" : idle.background,
-    boxShadow: isFocused ? "inset 0 0 0 2px var(--accent, #38bdf8), 0 0.75rem 1.75rem -0.75rem rgba(0,0,0,0.6)" : idle.boxShadow,
+    boxShadow: isFocused ? "inset 0 0 0 2px var(--accent, #f5a524), 0 0.75rem 1.75rem -0.75rem rgba(0,0,0,0.6)" : idle.boxShadow,
     transform: isFocused ? "scale(1.02)" : "scale(1)",
     transition: "transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1), background-color 160ms ease-out",
   };
@@ -470,7 +470,7 @@ function ConfirmDialog({ action, name, onCancel, onConfirm }: { action: "delete"
           maxWidth: "56rem",
           padding: "3.5rem 4rem",
           borderRadius: "1.75rem",
-          background: "rgba(16,17,23,0.96)",
+          background: "rgba(24,25,28,0.96)",
           boxShadow: "0 2rem 4rem rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.08)",
         }}
       >

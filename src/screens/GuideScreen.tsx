@@ -295,7 +295,7 @@ function ProgrammeDetails({ selection, channelNumber, notice }: { selection: Gui
                       padding: "0.25rem 0.75rem",
                       borderRadius: "0.375rem",
                       background: isLive ? "var(--accent)" : "rgba(255,255,255,0.14)",
-                      color: isLive ? "#062028" : "#fff",
+                      color: isLive ? "var(--on-accent, #120d04)" : "#fff",
                     }}
                   >
                     {badge}
@@ -303,7 +303,7 @@ function ProgrammeDetails({ selection, channelNumber, notice }: { selection: Gui
                 )}
                 {progress !== null && (
                   <span style={{ width: "12rem", height: "0.375rem", borderRadius: 999, background: "rgba(255,255,255,0.15)", overflow: "hidden" }}>
-                    <span style={{ display: "block", width: `${Math.min(1, Math.max(0, progress)) * 100}%`, height: "100%", background: "var(--accent, #38bdf8)" }} />
+                    <span style={{ display: "block", width: `${Math.min(1, Math.max(0, progress)) * 100}%`, height: "100%", background: "var(--accent, #f5a524)" }} />
                   </span>
                 )}
               </>

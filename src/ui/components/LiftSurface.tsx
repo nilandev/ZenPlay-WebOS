@@ -27,13 +27,14 @@ export interface LiftSurfaceProps {
   caption?: ReactNode;
 }
 
-const DEFAULT_SHADOW = "0 1.5rem 3rem -0.5rem rgba(0,0,0,0.7), 0 0.5rem 1rem rgba(0,0,0,0.45)";
+const DEFAULT_SHADOW = "0 1.5rem 3rem -0.5rem rgba(0,0,0,0.7), 0 0.5rem 1rem rgba(0,0,0,0.45), 0 0 2.5rem -0.25rem var(--accent-glow)";
 
 /**
  * Apple TV-style focus treatment for a card. Unfocused, the card sits flat
  * in the grid. Focused, it rises toward the viewer: it scales up, casts a
  * large soft shadow onto whatever is beneath it, catches a glossy highlight
- * across its top edge, and draws above its neighbours — no outline ring.
+ * across its top edge, picks up a fine accent ring with a warm glow, and
+ * draws above its neighbours.
  *
  * Every effect is pre-drawn on its own layer and only its opacity or the
  * card's transform animates, so a focus change runs on the compositor
@@ -99,6 +100,19 @@ export function LiftSurface({
               position: "absolute",
               inset: 0,
               background: "linear-gradient(155deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.05) 35%, rgba(255,255,255,0) 55%)",
+              opacity: isFocused ? 1 : 0,
+              transition: `opacity ${LIFT_TRANSITION}`,
+              pointerEvents: "none",
+            }}
+          />
+          <div
+            aria-hidden
+            data-testid="lift-ring"
+            style={{
+              position: "absolute",
+              inset: 0,
+              borderRadius: radius,
+              boxShadow: "inset 0 0 0 0.1875rem var(--focus)",
               opacity: isFocused ? 1 : 0,
               transition: `opacity ${LIFT_TRANSITION}`,
               pointerEvents: "none",

@@ -1,4 +1,5 @@
-import { Clapperboard, Film, Heart, History, ListVideo, Search, Settings, Tv, type LucideIcon } from "lucide-react";
+import { History, type LucideIcon } from "lucide-react";
+import { ZenLiveTv, ZenMovies, ZenMyList, ZenSearch, ZenSeries, ZenSettings, ZenTvGuide } from "./zen-icons.js";
 
 /**
  * One icon per app section, shared by Home's menu tiles and each section's
@@ -6,12 +7,12 @@ import { Clapperboard, Film, Heart, History, ListVideo, Search, Settings, Tv, ty
  * user tapped on Home to get there, and the two can never drift apart.
  */
 export const SECTION_ICONS = {
-  live: Tv,
-  movies: Film,
-  series: Clapperboard,
-  guide: ListVideo,
-  favourites: Heart,
+  live: ZenLiveTv,
+  movies: ZenMovies,
+  series: ZenSeries,
+  guide: ZenTvGuide,
+  favourites: ZenMyList,
   history: History,
-  settings: Settings,
-  search: Search,
+  settings: ZenSettings,
+  search: ZenSearch,
 } satisfies Record<string, LucideIcon>;

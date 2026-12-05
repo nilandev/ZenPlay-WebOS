@@ -203,7 +203,7 @@ export function ProfileForm({
               maxWidth: "56rem",
               padding: "3.5rem 4rem",
               borderRadius: "1.75rem",
-              background: "rgba(16,17,23,0.92)",
+              background: "rgba(24,25,28,0.92)",
               boxShadow: "0 2rem 4rem rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.08)",
             }}
           >
@@ -336,7 +336,7 @@ function HeroAvatar({ url, isKids, onClick }: { url: string; isKids: boolean; on
             borderRadius: "50%",
             objectFit: "cover",
             display: "block",
-            boxShadow: isFocused ? "0 0 0 0.25rem #ffffff, 0 1.5rem 3rem -0.75rem rgba(0,0,0,0.75)" : "0 1.5rem 3rem -0.75rem rgba(0,0,0,0.7)",
+            boxShadow: isFocused ? "0 0 0 0.25rem var(--focus), 0 1.5rem 3rem -0.75rem rgba(0,0,0,0.75)" : "0 1.5rem 3rem -0.75rem rgba(0,0,0,0.7)",
           }}
         />
         <span
@@ -351,8 +351,8 @@ function HeroAvatar({ url, isKids, onClick }: { url: string; isKids: boolean; on
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            background: isFocused ? "#ffffff" : "rgba(16,17,23,0.9)",
-            color: isFocused ? "#0b0c10" : "#ffffff",
+            background: isFocused ? "var(--focus)" : "rgba(24,25,28,0.9)",
+            color: isFocused ? "var(--on-focus)" : "#ffffff",
             boxShadow: "0 0.25rem 0.75rem rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.15)",
           }}
         >
@@ -371,7 +371,7 @@ function HeroAvatar({ url, isKids, onClick }: { url: string; isKids: boolean; on
               fontWeight: 800,
               letterSpacing: "0.08em",
               background: "var(--accent)",
-              color: "#062028",
+              color: "var(--on-accent, #120d04)",
             }}
           >
             KIDS
@@ -413,7 +413,7 @@ function AvatarChoice({ url, isSelected, onClick }: { url: string; isSelected: b
             borderRadius: "50%",
             objectFit: "cover",
             display: "block",
-            boxShadow: isFocused ? "0 0 0 0.25rem #ffffff, 0 1rem 2rem -0.5rem rgba(0,0,0,0.7)" : "none",
+            boxShadow: isFocused ? "0 0 0 0.25rem var(--focus), 0 1rem 2rem -0.5rem rgba(0,0,0,0.7)" : "none",
           }}
         />
         {isSelected && (
@@ -432,7 +432,7 @@ function AvatarChoice({ url, isSelected, onClick }: { url: string; isSelected: b
               boxShadow: "0 0.25rem 0.75rem rgba(0,0,0,0.5)",
             }}
           >
-            <Check size="1.5rem" strokeWidth={3} color="#062028" />
+            <Check size="1.5rem" strokeWidth={3} color="var(--on-accent, #120d04)" />
           </span>
         )}
       </button>
@@ -462,7 +462,7 @@ function KidsToggle({ isOn, isAvailable, onToggle }: { isOn: boolean; isAvailabl
         border: "none",
         borderRadius: "1rem",
         background: isFocused ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.07)",
-        color: isFocused ? "#0b0c10" : "#ffffff",
+        color: isFocused ? "var(--on-focus)" : "#ffffff",
         textAlign: "left",
         opacity: isAvailable ? 1 : 0.55,
         cursor: isAvailable ? "pointer" : "default",
@@ -470,7 +470,7 @@ function KidsToggle({ isOn, isAvailable, onToggle }: { isOn: boolean; isAvailabl
     >
       <span style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
         <span style={{ fontSize: TV_TEXT, fontWeight: 700 }}>Kids profile</span>
-        <span style={{ fontSize: "1.125rem", color: isFocused ? "rgba(11,12,16,0.65)" : "rgba(235,236,242,0.6)" }}>
+        <span style={{ fontSize: "1.125rem", color: isFocused ? "rgba(12,12,14,0.65)" : "rgba(235,236,242,0.6)" }}>
           {isAvailable ? "Only shows channels, movies and series suitable for children" : "At least one parent profile is needed"}
         </span>
       </span>
@@ -482,7 +482,7 @@ function KidsToggle({ isOn, isAvailable, onToggle }: { isOn: boolean; isAvailabl
           width: "4.25rem",
           height: "2.375rem",
           borderRadius: 999,
-          background: isOn ? "var(--accent, #38bdf8)" : isFocused ? "rgba(11,12,16,0.2)" : "rgba(255,255,255,0.18)",
+          background: isOn ? "var(--accent, #f5a524)" : isFocused ? "rgba(12,12,14,0.2)" : "rgba(255,255,255,0.18)",
         }}
       >
         <span

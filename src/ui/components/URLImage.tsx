@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Clapperboard, Film, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { ZenMovies, ZenSeries } from "../zen-icons.js";
 import { LITE_EFFECTS } from "../perf-tier.js";
 
 export interface URLImageProps {
@@ -35,11 +36,11 @@ export interface URLImageProps {
  * placeholder never sticks out as an error state — it should read as
  * "content with no art yet", not "something broke".
  */
-const PLACEHOLDER_VARIANTS: Array<{ gradient: string; icon: typeof Film }> = [
-  { gradient: "linear-gradient(160deg, #2a2438 0%, #171720 55%, #100f14 100%)", icon: Film },
-  { gradient: "linear-gradient(160deg, #1f2b38 0%, #161e28 55%, #0e1216 100%)", icon: Clapperboard },
-  { gradient: "linear-gradient(160deg, #33241f 0%, #201715 55%, #120e0d 100%)", icon: Film },
-  { gradient: "linear-gradient(160deg, #1f2e28 0%, #17211c 55%, #0f1512 100%)", icon: Clapperboard },
+const PLACEHOLDER_VARIANTS: Array<{ gradient: string; icon: LucideIcon }> = [
+  { gradient: "linear-gradient(160deg, #2a2438 0%, #171720 55%, #100f14 100%)", icon: ZenMovies },
+  { gradient: "linear-gradient(160deg, #1f2b38 0%, #161e28 55%, #0e1216 100%)", icon: ZenSeries },
+  { gradient: "linear-gradient(160deg, #33241f 0%, #201715 55%, #120e0d 100%)", icon: ZenMovies },
+  { gradient: "linear-gradient(160deg, #1f2e28 0%, #17211c 55%, #0f1512 100%)", icon: ZenSeries },
 ];
 
 /** Extra tries for an image that failed to load; the waits are 3s, then 6s. */

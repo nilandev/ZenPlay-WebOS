@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { ZenSearch as Search } from "../zen-icons.js";
 import { HeaderButton } from "./HeaderButton.js";
 
 export interface SearchButtonProps {

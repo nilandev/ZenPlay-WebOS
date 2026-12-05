@@ -361,7 +361,7 @@ function rowStyle(isFocused: boolean): React.CSSProperties {
     borderRadius: "1.125rem",
     background: isFocused ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.07)",
     boxShadow: isFocused ? "0 1rem 2rem -0.75rem rgba(0,0,0,0.6)" : "inset 0 0 0 1px rgba(255,255,255,0.06)",
-    color: isFocused ? "#0b0c10" : "#ffffff",
+    color: isFocused ? "var(--on-focus)" : "#ffffff",
     textAlign: "left",
     cursor: "pointer",
   };
@@ -371,7 +371,7 @@ function RowText({ label, description, isFocused }: { label: string; description
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem", minWidth: 0 }}>
       <span style={{ fontSize: "1.5rem", fontWeight: 700 }}>{label}</span>
-      {description && <span style={{ fontSize: "1.125rem", color: isFocused ? "rgba(11,12,16,0.65)" : "rgba(235,236,242,0.6)" }}>{description}</span>}
+      {description && <span style={{ fontSize: "1.125rem", color: isFocused ? "rgba(12,12,14,0.65)" : "rgba(235,236,242,0.6)" }}>{description}</span>}
     </div>
   );
 }
@@ -391,7 +391,7 @@ function ToggleRow({ id, label, description, value, onToggle }: { id: string; la
               width: "4.25rem",
               height: "2.375rem",
               borderRadius: 999,
-              background: value ? "var(--accent, #38bdf8)" : isFocused ? "rgba(11,12,16,0.2)" : "rgba(255,255,255,0.18)",
+              background: value ? "var(--accent, #f5a524)" : isFocused ? "rgba(12,12,14,0.2)" : "rgba(255,255,255,0.18)",
             }}
           >
             <span
@@ -473,8 +473,8 @@ function PickerOption({ id, label, isSelected, onClick }: { id: string; label: s
           borderRadius: 999,
           fontSize: TV_TEXT,
           fontWeight: isSelected || isFocused ? 700 : 500,
-          background: isFocused ? "#ffffff" : isSelected ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.06)",
-          color: isFocused ? "#0b0c10" : isSelected ? "#ffffff" : "rgba(235,236,242,0.75)",
+          background: isFocused ? "var(--focus)" : isSelected ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.06)",
+          color: isFocused ? "var(--on-focus)" : isSelected ? "#ffffff" : "rgba(235,236,242,0.75)",
           boxShadow: isFocused ? "0 0.75rem 1.5rem -0.5rem rgba(0,0,0,0.6)" : undefined,
           transform: isFocused ? "scale(1.08)" : "scale(1)",
           transition: "transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1)",

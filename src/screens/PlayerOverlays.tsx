@@ -244,7 +244,7 @@ export function ChannelBanner({ channel, programme }: { channel: Channel; progra
         maxWidth: "60rem",
         padding: "1.25rem 1.75rem 1.25rem 1.25rem",
         borderRadius: "1.25rem",
-        background: "rgba(10,11,15,0.88)",
+        background: "rgba(12,12,14,0.88)",
         boxShadow: "0 1.5rem 3rem -1rem rgba(0,0,0,0.7), inset 0 0 0 1px rgba(255,255,255,0.1)",
         animation: "player-banner-in 240ms cubic-bezier(0.2, 0.8, 0.3, 1)",
       }}
@@ -289,7 +289,7 @@ export function ChannelNumberEntry({ digits, notFound }: { digits: string; notFo
         zIndex: 8,
         padding: "1rem 1.75rem",
         borderRadius: "1.25rem",
-        background: "rgba(10,11,15,0.88)",
+        background: "rgba(12,12,14,0.88)",
         boxShadow: "0 1.5rem 3rem -1rem rgba(0,0,0,0.7), inset 0 0 0 1px rgba(255,255,255,0.1)",
         color: "#fff",
         textAlign: "right",
@@ -378,7 +378,7 @@ export function NextUpCard({
         width: "44rem",
         padding: "1.5rem",
         borderRadius: "1.5rem",
-        background: "rgba(10,11,15,0.92)",
+        background: "rgba(12,12,14,0.92)",
         boxShadow: "0 2rem 4rem -1rem rgba(0,0,0,0.8), inset 0 0 0 1px rgba(255,255,255,0.1)",
         animation: "player-next-up-in 320ms cubic-bezier(0.2, 0.8, 0.3, 1)",
       }}

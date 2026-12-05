@@ -263,7 +263,7 @@ export function HistoryScreen({
               maxWidth: "56rem",
               padding: "3.5rem 4rem",
               borderRadius: "1.75rem",
-              background: "rgba(16,17,23,0.92)",
+              background: "rgba(24,25,28,0.92)",
               boxShadow: "0 2rem 4rem rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.08)",
             }}
           >

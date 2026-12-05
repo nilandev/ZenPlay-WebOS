@@ -110,7 +110,7 @@ export function PlaylistPicker({ sources, activeSourceId, onSelect, onClose }: P
           overflowY: "auto",
           padding: "1.5rem",
           borderRadius: "1.75rem",
-          background: "rgba(16,17,23,0.96)",
+          background: "rgba(24,25,28,0.96)",
           boxShadow: "0 2rem 4rem rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.08)",
         }}
       >
@@ -163,7 +163,7 @@ function PlaylistOption({ source, isActive, onSelect }: { source: PlaylistSource
           textAlign: "left",
           color: "#fff",
           background: isFocused ? "rgba(255,255,255,0.1)" : "transparent",
-          boxShadow: isFocused ? "inset 0 0 0 2px var(--accent, #38bdf8)" : undefined,
+          boxShadow: isFocused ? "inset 0 0 0 2px var(--accent, #f5a524)" : undefined,
           cursor: "pointer",
         }}
       >

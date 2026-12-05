@@ -971,7 +971,7 @@ function MutedBadge(): JSX.Element {
         gap: "0.625rem",
         padding: "0.75rem 1.25rem",
         borderRadius: 999,
-        background: "rgba(10,11,15,0.8)",
+        background: "rgba(12,12,14,0.8)",
         color: "#fff",
         fontSize: TV_TEXT,
         fontWeight: 600,
@@ -994,7 +994,7 @@ function PlayerMessage({ children }: { children: React.ReactNode }): JSX.Element
         display: "flex",
         alignItems: "center",
         padding: `3rem ${BROWSE_SIDE_PADDING}`,
-        background: "radial-gradient(ellipse at 30% 40%, #1a1d2a 0%, #07080b 70%)",
+        background: "radial-gradient(ellipse at 30% 40%, #17181c 0%, #060607 70%)",
       }}
     >
       <div style={{ maxWidth: "64rem" }}>{children}</div>

@@ -78,7 +78,7 @@ export function ProfileAvatarTile({ id, label, onSelect, avatarUrl, variant = "p
               background: isAdd ? (isFocused ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.06)") : "rgba(255,255,255,0.08)",
               border: isAdd ? "0.1875rem dashed rgba(255,255,255,0.35)" : "none",
               boxSizing: "border-box",
-              boxShadow: isFocused ? "0 0 0 0.3125rem #ffffff, 0 1.5rem 3rem -0.75rem rgba(0,0,0,0.7)" : "0 0.75rem 1.5rem -0.75rem rgba(0,0,0,0.5)",
+              boxShadow: isFocused ? "0 0 0 0.3125rem var(--focus), 0 1.5rem 3rem -0.75rem rgba(0,0,0,0.7)" : "0 0.75rem 1.5rem -0.75rem rgba(0,0,0,0.5)",
             }}
           >
             {isAdd ? (
@@ -104,11 +104,11 @@ export function ProfileAvatarTile({ id, label, onSelect, avatarUrl, variant = "p
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                background: isFocused ? "#ffffff" : "rgba(20,21,27,0.92)",
+                background: isFocused ? "var(--focus)" : "rgba(32,33,37,0.92)",
                 boxShadow: "0 0.5rem 1rem rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.15)",
               }}
             >
-              <Pencil size="1.375rem" strokeWidth={2.25} color={isFocused ? "#0b0c10" : "#fff"} />
+              <Pencil size="1.375rem" strokeWidth={2.25} color={isFocused ? "var(--on-focus)" : "#fff"} />
             </span>
           )}
         </span>
