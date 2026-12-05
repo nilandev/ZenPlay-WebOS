@@ -29,12 +29,14 @@ vi.mock("./screens/HomeScreen.js", () => ({
     onSelectSource,
     onSelectTile,
     onOpenProfiles,
+    onOpenSeries,
   }: {
     source: PlaylistSource;
     sources: PlaylistSource[];
     onSelectSource: (id: string) => void;
     onSelectTile: (id: string) => void;
     onOpenProfiles: () => void;
+    onOpenSeries: (id: string) => void;
   }) => (
     <div>
       <p>home on {source.name}</p>
@@ -54,6 +56,12 @@ vi.mock("./screens/HomeScreen.js", () => ({
       </button>
       <button type="button" onClick={onOpenProfiles}>
         profiles
+      </button>
+      <button type="button" onClick={() => onOpenSeries("s-1")}>
+        open series from home
+      </button>
+      <button type="button" onClick={() => onSelectTile("series")}>
+        series
       </button>
     </div>
   ),
@@ -81,6 +89,7 @@ vi.mock("./screens/SeriesScreen.js", () => ({
   SeriesScreen: ({ initialSelectedId, onCloseDetail, onBack }: { initialSelectedId?: string; onCloseDetail?: () => void; onBack: () => void }) => (
     <div>
       <p>series detail {initialSelectedId ?? "none"}</p>
+      <p>{onCloseDetail ? "back leaves the series page" : "back returns to browsing"}</p>
       <button type="button" onClick={() => (onCloseDetail ? onCloseDetail() : onBack())}>
         back from series
       </button>
@@ -194,6 +203,37 @@ describe("App: Search", () => {
 
     click("leave search");
     expect(await screen.findByText(/^home on /)).toBeTruthy();
+  });
+});
+
+describe("App: Home's series", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    addPlaylistSource(providerA);
+    setActivePlaylistSourceId("a");
+    addProfile(mum);
+  });
+
+  it("Back from a series opened from Home's rows returns straight to Home", async () => {
+    render(<App />);
+    await pickProfile("Mum");
+
+    click("open series from home");
+    expect(await screen.findByText("series detail s-1")).toBeTruthy();
+    expect(screen.getByText("back leaves the series page")).toBeTruthy();
+    click("back from series");
+    expect(await screen.findByText(/^home on /)).toBeTruthy();
+  });
+
+  it("the Series card still opens the Series page, where Back from a series goes back to browsing", async () => {
+    render(<App />);
+    await pickProfile("Mum");
+    click("open series from home");
+    click("back from series"); // Home again
+
+    click("series");
+    expect(await screen.findByText("series detail none")).toBeTruthy();
+    expect(screen.getByText("back returns to browsing")).toBeTruthy(); // not sent back to Home from a detail page
   });
 });
 

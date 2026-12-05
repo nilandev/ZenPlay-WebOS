@@ -33,6 +33,7 @@ export function ChannelTile({
   isEditing,
   onSelect,
   width = "24rem",
+  tinted = false,
 }: {
   id: string;
   title: string;
@@ -43,8 +44,15 @@ export function ChannelTile({
   onSelect: () => void;
   /** Defaults to the My List / Recently Watched tile size. */
   width?: string;
+  /** A colour of its own (picked from `seed`) instead of the neutral grey — Home's My Channels. */
+  tinted?: boolean;
 }): JSX.Element {
   const isFocused = useIsFocused(id);
+  const background = tinted
+    ? tintedTileBackground(seed, isFocused)
+    : isFocused
+      ? "linear-gradient(160deg, #3a3d48 0%, #262830 100%)"
+      : "linear-gradient(160deg, #23252d 0%, #17181d 100%)";
   return (
     <Focusable id={id}>
       <LiftSurface
@@ -59,7 +67,7 @@ export function ChannelTile({
         // tile — tiles in a row stay the same height whatever their artwork.
         faceStyle={{
           aspectRatio: "16 / 9",
-          background: isFocused ? "linear-gradient(160deg, #3a3d48 0%, #262830 100%)" : "linear-gradient(160deg, #23252d 0%, #17181d 100%)",
+          background,
         }}
       >
         <div style={{ position: "absolute", top: "1.25rem", left: "2.5rem", right: "2.5rem", bottom: subtitle ? "4.5rem" : "3.25rem" }}>
@@ -81,4 +89,23 @@ export function ChannelTile({
       </LiftSurface>
     </Focusable>
   );
+}
+
+/** A stable hue (0–359) for a string, so a channel always gets the same colour. */
+function hueFor(seed: string): number {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+  return Math.abs(hash) % 360;
+}
+
+/**
+ * A channel tile's own colour: a deep, muted gradient in a hue picked from the channel id — dark
+ * enough that white text and most logos stay readable, coloured enough that a row of channels isn't
+ * a run of identical grey slabs. Focused, it brightens a step. Comma hsl() syntax for older webOS browsers.
+ */
+function tintedTileBackground(seed: string, isFocused: boolean): string {
+  const hue = hueFor(seed);
+  return isFocused
+    ? `linear-gradient(160deg, hsl(${hue}, 48%, 36%) 0%, hsl(${hue}, 42%, 20%) 100%)`
+    : `linear-gradient(160deg, hsl(${hue}, 42%, 25%) 0%, hsl(${hue}, 36%, 13%) 100%)`;
 }

@@ -112,10 +112,12 @@
       }
       /*
        * The launch splash is part of the page itself, so it's on screen from
-       * the very first paint — webOS drops its own splash (the same image,
-       * webos-meta/splash.png) as soon as this page loads, well before the
-       * app's script has been parsed and run. boot-splash.ts fades it out
-       * once the app has painted underneath.
+       * the very first paint, well before the app's script has been parsed
+       * and run. It's the only splash: appinfo.json's noSplashOnLaunch turns
+       * off webOS's own (webos-meta/splash.png, still listed as
+       * splashBackground for the store), which otherwise showed first and
+       * made the splash appear twice. boot-splash.ts fades it out once the
+       * app has painted underneath.
        */
       #boot-splash {
         position: fixed;

@@ -42,15 +42,20 @@ export interface HomeTile {
   id: string;
   label: string;
   icon: LucideIcon;
+  /** The card's own colour: a gradient from `from` to `to`, and the glow it casts when focused. */
+  color: { from: string; to: string; glow: string };
 }
 
-/** The four destinations and App Settings, as cards across the top. Ids match App.tsx's TabId values, so selecting one is just onSelectTile(id). */
+/**
+ * The four destinations and App Settings, as cards across the top, each in its own colour so the row
+ * reads at a glance. Ids match App.tsx's TabId values, so selecting one is just onSelectTile(id).
+ */
 const PRIMARY_TILES: HomeTile[] = [
-  { id: "live", label: "Live TV", icon: SECTION_ICONS.live },
-  { id: "movies", label: "Movies", icon: SECTION_ICONS.movies },
-  { id: "series", label: "Series", icon: SECTION_ICONS.series },
-  { id: "guide", label: "Guide", icon: SECTION_ICONS.guide },
-  { id: "settings", label: "Settings", icon: SECTION_ICONS.settings },
+  { id: "live", label: "Live TV", icon: SECTION_ICONS.live, color: { from: "#E5484D", to: "#8E1B2C", glow: "rgba(229,72,77,0.55)" } },
+  { id: "movies", label: "Movies", icon: SECTION_ICONS.movies, color: { from: "#F29A1F", to: "#9A4A0C", glow: "rgba(242,154,31,0.55)" } },
+  { id: "series", label: "Series", icon: SECTION_ICONS.series, color: { from: "#8E5CF6", to: "#46239A", glow: "rgba(142,92,246,0.55)" } },
+  { id: "guide", label: "Guide", icon: SECTION_ICONS.guide, color: { from: "#14B8A6", to: "#0A615A", glow: "rgba(20,184,166,0.5)" } },
+  { id: "settings", label: "Settings", icon: SECTION_ICONS.settings, color: { from: "#64748B", to: "#2B3442", glow: "rgba(100,116,139,0.5)" } },
 ];
 
 /**
@@ -77,9 +82,7 @@ const HOME_CARD_WIDTH = `calc((100vw - 2 * ${BROWSE_SIDE_PADDING} - ${HOME_COLUM
 const CARD_RADIUS = "1rem";
 /**
  * Base colour under Home's mesh lighting. Lighter than the app-wide near
- * black (on a TV that reads as an empty void), and paired with the tile
- * faces in tileFaceStyle: unfocused tiles sit a clear step above it, focused
- * tiles a clear step above those.
+ * black (on a TV that reads as an empty void).
  */
 const HOME_BASE_COLOR = "#13151b";
 
@@ -489,6 +492,7 @@ export function HomeScreen({
                 imageUrl={channel.logoUrl}
                 seed={channel.id}
                 isEditing={false}
+                tinted
                 width={HOME_CARD_WIDTH}
                 onSelect={select(channelId(channel))}
               />
@@ -684,30 +688,24 @@ function Dot(): JSX.Element {
 }
 
 /**
- * Face styling shared by both tile kinds, Apple TV-style: unfocused tiles
- * are faint glass — a translucent white tint with a light top edge — so
- * MeshBackground's drifting colour washes show through them and the
- * lighting moves across the cards rather than only in the gaps between
- * opaque slabs. The focused tile turns brighter, more solid glass with a
- * white icon and label while LiftSurface raises it with a shadow and sheen.
- * No outline ring. Plain alpha blending only (no backdrop-filter blur), so
- * this costs the TV GPU essentially nothing.
+ * A top-row card's face: its own colour as a gradient. Unfocused, a dark veil (a second gradient
+ * layer over the colour) keeps the row rich but calm; focused, the veil lifts so the card shows its
+ * full colour, with a light top edge, while LiftSurface raises it with a glow in the same colour.
+ * Static backgrounds only — no filters, blur or extra layers — so it costs the TV GPU nothing extra.
  */
-function tileFaceStyle(isFocused: boolean): React.CSSProperties {
+function tileFaceStyle(tile: HomeTile, isFocused: boolean): React.CSSProperties {
+  const colour = `linear-gradient(160deg, ${tile.color.from} 0%, ${tile.color.to} 100%)`;
   return {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    background: isFocused
-      ? "linear-gradient(160deg, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0.17) 100%)"
-      : "linear-gradient(160deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0.035) 100%)",
+    background: isFocused ? colour : `linear-gradient(rgba(10,10,11,0.38), rgba(10,10,11,0.38)), ${colour}`,
     boxShadow: isFocused
-      ? "inset 0 1px 0 rgba(255,255,255,0.35), inset 0 0 0 1px rgba(255,255,255,0.14)"
-      : "inset 0 1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px rgba(255,255,255,0.06)",
-    color: isFocused ? "#ffffff" : "rgba(235,236,242,0.72)",
+      ? "inset 0 1px 0 rgba(255,255,255,0.4), inset 0 0 0 1px rgba(255,255,255,0.18)"
+      : "inset 0 1px 0 rgba(255,255,255,0.14), inset 0 0 0 1px rgba(255,255,255,0.06)",
+    color: isFocused ? "#ffffff" : "rgba(255,255,255,0.88)",
   };
 }
-
 
 /** A top-row card: 16:9 like a My Channels tile, icon over its label. */
 function PrimaryTile({ tile, onSelect }: { tile: HomeTile; onSelect: () => void }): JSX.Element {
@@ -721,10 +719,10 @@ function PrimaryTile({ tile, onSelect }: { tile: HomeTile; onSelect: () => void 
         isFocused={isFocused}
         radius={CARD_RADIUS}
         onClick={onSelect}
-        shadow="0 2.5rem 4rem -1rem rgba(0,0,0,0.75), 0 1rem 2rem rgba(0,0,0,0.45)"
-        faceStyle={{ ...tileFaceStyle(isFocused), aspectRatio: "16 / 9", flexDirection: "column", gap: "1rem" }}
+        shadow={`0 2.5rem 4rem -1rem rgba(0,0,0,0.75), 0 1rem 2rem rgba(0,0,0,0.45), 0 0 3rem -0.25rem ${tile.color.glow}`}
+        faceStyle={{ ...tileFaceStyle(tile, isFocused), aspectRatio: "16 / 9", flexDirection: "column", gap: "1rem" }}
       >
-        <Icon size="3.75rem" strokeWidth={1.25} color="currentColor" />
+        <Icon size="3.75rem" strokeWidth={1.5} color="currentColor" />
         <span style={{ fontSize: "1.75rem", fontWeight: 700 }}>{tile.label}</span>
       </LiftSurface>
     </Focusable>

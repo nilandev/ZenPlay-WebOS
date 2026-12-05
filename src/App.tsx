@@ -555,6 +555,7 @@ export function App(): JSX.Element {
           profile={activeProfile}
           onSelectTile={(tileId) => {
             setPendingSeriesId(null);
+            setSeriesReturnTab(null); // the Series tab itself: Back from a series goes back to browsing
             setActiveTab(tileId as TabId);
           }}
           onOpenProfiles={() => {
@@ -563,9 +564,15 @@ export function App(): JSX.Element {
           }}
           onPlayChannel={playLive}
           onPlayMovie={playMovie}
-          onContinueSeries={continueSeries}
+          onContinueSeries={(entry) => {
+            // Plays the next episode over Home; if it can't, the series page opens — and its Back returns here.
+            setSeriesReturnTab("home");
+            continueSeries(entry);
+          }}
           onOpenSeries={(seriesId) => {
+            // A series opened from Home's rows: Back returns straight to Home, not to the Series browse page.
             setPendingSeriesId(seriesId);
+            setSeriesReturnTab("home");
             setActiveTab("series");
           }}
           refreshKey={historyVersion}
