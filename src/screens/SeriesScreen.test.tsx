@@ -352,6 +352,38 @@ describe("SeriesScreen detail page", () => {
     expect(onPlayEpisode).toHaveBeenCalledWith(expect.objectContaining({ id: "ep-1-1" }), episodes, expect.objectContaining({ resume: false }));
   });
 
+  it("Sort, right of My List, flips the episode row between ascending and descending — Play still starts at E1", async () => {
+    const onPlayEpisode = vi.fn();
+    const { container } = render(
+      <SeriesScreen onOpenSearch={() => {}} source={source} platform="web" profile={profile} onPlayEpisode={onPlayEpisode} onBack={() => {}} initialSelectedId="s0" />,
+    );
+    await screen.findByRole("button", { name: "Play S1 E1" });
+    await vi.waitFor(() => expect(focusedId()).toBe("series-hero-play"));
+    const episodeOrder = () => Array.from(container.querySelectorAll<HTMLElement>("[data-focus-id^='ep-1-']")).map((el) => el.dataset.focusId);
+    expect(episodeOrder()).toEqual(["ep-1-1", "ep-1-2", "ep-1-3", "ep-1-4", "ep-1-5", "ep-1-6"]);
+
+    press("ArrowRight");
+    press("ArrowRight");
+    expect(focusedId()).toBe("series-hero-sort");
+    expect(screen.getByRole("button", { name: "Sort: Ascending" })).toBeTruthy();
+    press("Enter");
+    expect(screen.getByRole("button", { name: "Sort: Descending" })).toBeTruthy();
+    expect(episodeOrder()).toEqual(["ep-1-6", "ep-1-5", "ep-1-4", "ep-1-3", "ep-1-2", "ep-1-1"]);
+    expect(focusedId()).toBe("series-hero-sort"); // stays on the button
+
+    press("ArrowDown");
+    press("ArrowDown");
+    expect(focusedId()).toBe("ep-1-6"); // the row starts from the latest episode
+
+    act(() => useFocusStore.getState().focus("series-hero-play"));
+    press("Enter");
+    expect(onPlayEpisode).toHaveBeenCalledWith(expect.objectContaining({ id: "ep-1-1" }), episodes, expect.anything());
+
+    act(() => useFocusStore.getState().focus("series-hero-sort"));
+    press("Enter");
+    expect(episodeOrder()).toEqual(["ep-1-1", "ep-1-2", "ep-1-3", "ep-1-4", "ep-1-5", "ep-1-6"]);
+  });
+
   it("switching season updates the episode row and Up from it returns to that season's tab", async () => {
     render(<SeriesScreen onOpenSearch={() => {}} source={source} platform="web" profile={profile} onPlayEpisode={() => {}} onBack={() => {}} initialSelectedId="s0" />);
     await screen.findByRole("button", { name: "Play S1 E1" });

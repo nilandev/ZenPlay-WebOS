@@ -65,7 +65,7 @@ interface ListItem {
  * table hasn't been built yet asks the sync manager for it (the row fills
  * in when it lands) rather than downloading the whole provider list here.
  */
-function useSavedRecords<T>(source: PlaylistSource, kind: "vod" | "series", ids: string[], empty: T[]): T[] {
+export function useSavedRecords<T>(source: PlaylistSource, kind: "vod" | "series", ids: string[], empty: T[]): T[] {
   const status = useLocalCatalogReady(source.id, kind);
   const [local, setLocal] = useState<T[] | null>(null);
   const idsKey = ids.join("|");

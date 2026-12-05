@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PlaylistSource, Profile } from "@core";
+import type { Channel, PlaylistSource, Profile } from "@core";
 import { clearAllCachedContent } from "../content-cache.js";
+import { recordWatchHistory, toggleFavorite } from "../profile-store.js";
 import { __clearLiveDbForTests, __resetLiveDbForTests, openLiveDb, putLiveSyncMeta } from "../core/storage/live-db.js";
 import { __resetCatalogDbForTests } from "../core/storage/catalog-db.js";
 import { __resetEpgDbForTests } from "../core/storage/epg-db.js";
@@ -14,6 +15,21 @@ import { __resetHomeFocusMemoryForTests, describeExpiry, HomeScreen } from "./Ho
 beforeEach(() => {
   Element.prototype.scrollIntoView = () => {};
 });
+
+const { liveChannels, savedMovies, savedSeries } = vi.hoisted(() => ({
+  liveChannels: [] as Channel[],
+  savedMovies: [] as Channel[],
+  savedSeries: [] as Array<{ id: string; name: string }>,
+}));
+vi.mock("../use-live-channels.js", () => ({
+  useLiveChannels: () => ({ channels: liveChannels, isInitialLoading: false, error: null }),
+}));
+
+// My List's films and series resolve from the local catalog tables; here, from these lists.
+vi.mock("./FavouritesScreen.js", () => ({
+  useSavedRecords: (_source: unknown, kind: "vod" | "series", ids: string[]) =>
+    (kind === "vod" ? savedMovies : savedSeries).filter((item) => ids.includes(item.id)),
+}));
 
 vi.mock("../sync/sync-manager.js", () => ({ syncSource: vi.fn().mockResolvedValue({ stages: {}, errors: {} }) }));
 
@@ -37,10 +53,13 @@ const source: PlaylistSource = {
 
 const profile: Profile = { id: "profile-1", name: "Alex", avatarUrl: "avatar/toon_1.png" };
 
-const MENU_LABELS = ["Live TV", "Movies", "Series", "Guide", "My List", "Recently Watched", "Refresh Playlist", "App Settings"];
+const MENU_LABELS = ["Live TV", "Movies", "Series", "Guide", "Settings", "Search", "Refresh Playlist"];
+
+/** Home's playback callbacks, for tests that don't play anything. */
+const noPlayback = { onPlayChannel: () => {}, onPlayMovie: () => {}, onContinueSeries: () => {}, onOpenSeries: () => {} };
 
 function renderHome(onSelectTile: (id: string) => void = () => {}) {
-  return render(<HomeScreen source={source} platform="web" profile={profile} onSelectTile={onSelectTile} onOpenProfiles={() => {}} />);
+  return render(<HomeScreen source={source} platform="web" profile={profile} onSelectTile={onSelectTile} onOpenProfiles={() => {}} {...noPlayback} />);
 }
 
 function press(key: string): void {
@@ -63,12 +82,15 @@ describe("HomeScreen", () => {
     useFocusStore.getState().clearGraph("home-grid");
   });
 
-  it("renders a static tile for every destination, with focus starting on the first", () => {
+  it("renders five top-row cards (Settings last) and icons for Search and Refresh, with focus starting on Live TV", () => {
     renderHome();
     for (const label of MENU_LABELS) {
       expect(screen.getByRole("button", { name: label })).toBeTruthy();
     }
+    expect(screen.queryByRole("button", { name: "App Settings" })).toBeNull(); // no longer a corner icon
     expect(useFocusStore.getState().focusedId).toBe("live");
+    press("ArrowLeft");
+    expect(useFocusStore.getState().focusedId).toBe("live"); // the first card
   });
 
   it("does no data work on mount — no fetches, no background timers", async () => {
@@ -87,19 +109,20 @@ describe("HomeScreen", () => {
     expect(vi.getTimerCount()).toBeLessThanOrEqual(1);
   });
 
-  it("navigates the grid with the D-pad and opens the focused tile on Select", () => {
+  it("navigates the cards with the D-pad and opens the focused one on Select; with nothing saved or watched, no sections show", () => {
     const onSelectTile = vi.fn();
     renderHome(onSelectTile);
+    expect(screen.queryByRole("heading")).toBeNull();
 
     press("ArrowRight");
     expect(useFocusStore.getState().focusedId).toBe("movies");
-    press("ArrowDown");
-    expect(useFocusStore.getState().focusedId).toBe("history");
     press("Enter");
-    expect(onSelectTile).toHaveBeenCalledWith("history");
+    expect(onSelectTile).toHaveBeenCalledWith("movies");
+    press("ArrowDown");
+    expect(useFocusStore.getState().focusedId).toBe("movies"); // nothing below
   });
 
-  it("wires Up from the top row to the profile switcher, and a ragged column's Down to the last tile", () => {
+  it("wires Up from the cards to the profile switcher on the left, Search over Series and Guide, and Refresh over Settings", () => {
     renderHome();
 
     press("ArrowUp");
@@ -107,23 +130,33 @@ describe("HomeScreen", () => {
     press("ArrowDown");
     expect(useFocusStore.getState().focusedId).toBe("live");
 
+    act(() => useFocusStore.getState().focus("series"));
+    press("ArrowUp");
+    expect(useFocusStore.getState().focusedId).toBe("home-search");
     act(() => useFocusStore.getState().focus("guide"));
-    press("ArrowDown");
-    expect(useFocusStore.getState().focusedId).toBe("settings");
+    press("ArrowUp");
+    expect(useFocusStore.getState().focusedId).toBe("home-search");
+    act(() => useFocusStore.getState().focus("settings"));
+    press("ArrowUp");
+    expect(useFocusStore.getState().focusedId).toBe("refresh");
   });
 
-  it("puts Refresh Playlist in the second row below Series, with no Exit button", () => {
-    renderHome();
+  it("puts Search and Refresh Playlist in the top-right corner as icons, and Settings as the last card, with no Exit button", () => {
+    const onSelectTile = vi.fn();
+    renderHome(onSelectTile);
     expect(screen.getAllByRole("button", { name: "Refresh Playlist" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Search" }).textContent).toBe(""); // icon only
     expect(screen.queryByRole("button", { name: "Exit" })).toBeNull();
 
-    act(() => useFocusStore.getState().focus("series"));
-    press("ArrowDown");
+    act(() => useFocusStore.getState().focus("home-search"));
+    press("ArrowRight");
     expect(useFocusStore.getState().focusedId).toBe("refresh");
-    press("ArrowLeft");
-    expect(useFocusStore.getState().focusedId).toBe("history");
-    press("ArrowUp");
-    expect(useFocusStore.getState().focusedId).toBe("movies");
+    press("ArrowRight");
+    expect(useFocusStore.getState().focusedId).toBe("refresh"); // the corner
+    press("ArrowDown");
+    expect(useFocusStore.getState().focusedId).toBe("settings"); // the last card
+    press("Enter");
+    expect(onSelectTile).toHaveBeenCalledWith("settings");
   });
 
   it("closes the app when Back is pressed on Home", () => {
@@ -273,33 +306,27 @@ describe("HomeScreen playlist switching", () => {
 
   function renderWithPlaylists(sources: PlaylistSource[], onSelectSource = vi.fn()) {
     render(
-      <HomeScreen source={source} sources={sources} onSelectSource={onSelectSource} platform="web" profile={profile} onSelectTile={() => {}} onOpenProfiles={() => {}} />,
+      <HomeScreen source={source} sources={sources} onSelectSource={onSelectSource} platform="web" profile={profile} onSelectTile={() => {}} onOpenProfiles={() => {}} {...noPlayback} />,
     );
     return onSelectSource;
   }
 
-  it("shows no playlist chip with a single playlist — Search is then the rightmost item in the top bar", () => {
+  it("shows no playlist chip with a single playlist — Search then sits right of the profile chip", () => {
     renderWithPlaylists([source]);
     expect(screen.queryByRole("button", { name: /Switch playlist/ })).toBeNull();
     expect(useFocusStore.getState().nodes["home-playlist-chip"]).toBeUndefined();
 
-    act(() => useFocusStore.getState().focus("guide"));
-    press("ArrowUp");
-    expect(useFocusStore.getState().focusedId).toBe("home-search");
-    press("ArrowRight");
-    expect(useFocusStore.getState().focusedId).toBe("home-search"); // nothing further right
-    press("ArrowDown");
-    expect(useFocusStore.getState().focusedId).toBe("guide");
+    act(() => useFocusStore.getState().focus("home-search"));
+    press("ArrowLeft");
+    expect(useFocusStore.getState().focusedId).toBe(PROFILE_SWITCHER_FOCUS_ID);
   });
 
-  it("with more than one, the header chip names the active playlist and sits above the right-hand tiles", () => {
+  it("with more than one, the header chip names the active playlist and sits left of the corner icons", () => {
     renderWithPlaylists([source, second]);
     expect(screen.getByRole("button", { name: "Playlist: My Source. Switch playlist" })).toBeTruthy();
-    act(() => useFocusStore.getState().focus("guide"));
-    press("ArrowUp");
-    expect(useFocusStore.getState().focusedId).toBe("home-playlist-chip");
+    act(() => useFocusStore.getState().focus("home-search"));
     press("ArrowLeft");
-    expect(useFocusStore.getState().focusedId).toBe("home-search"); // Search sits just left of the chip
+    expect(useFocusStore.getState().focusedId).toBe("home-playlist-chip");
     press("ArrowLeft");
     expect(useFocusStore.getState().focusedId).toBe(PROFILE_SWITCHER_FOCUS_ID);
     act(() => useFocusStore.getState().focus("series"));
@@ -363,14 +390,154 @@ describe("HomeScreen footer playlist name", () => {
 
   it("names the playlist in the footer only when there's no playlist chip", () => {
     const status = () => screen.getByRole("status", { name: "Current playlist" });
-    const { unmount } = render(<HomeScreen source={source} platform="web" profile={profile} onSelectTile={() => {}} onOpenProfiles={() => {}} />);
+    const { unmount } = render(<HomeScreen source={source} platform="web" profile={profile} onSelectTile={() => {}} onOpenProfiles={() => {}} {...noPlayback} />);
     expect(status().textContent).toContain(source.name);
     unmount();
 
     const other = { ...source, id: "other", name: "Second List" };
     render(
-      <HomeScreen source={source} sources={[source, other]} onSelectSource={() => {}} platform="web" profile={profile} onSelectTile={() => {}} onOpenProfiles={() => {}} />,
+      <HomeScreen source={source} sources={[source, other]} onSelectSource={() => {}} platform="web" profile={profile} onSelectTile={() => {}} onOpenProfiles={() => {}} {...noPlayback} />,
     );
     expect(status().textContent).not.toContain(source.name);
+  });
+});
+
+describe("HomeScreen scrolling", () => {
+  beforeEach(() => {
+    clearAllCachedContent();
+    localStorage.clear();
+    liveChannels.length = 0;
+    __resetHomeFocusMemoryForTests();
+    useFocusStore.getState().clearGraph("home-grid");
+  });
+  afterEach(() => {
+    useFocusStore.getState().clearGraph("home-grid");
+    localStorage.clear();
+    liveChannels.length = 0;
+  });
+
+  it("scrolls the page all the way back to the top when focus returns to the cards or the top bar", () => {
+    for (let i = 1; i <= 5; i++) liveChannels.push({ id: `c${i}`, name: `Channel ${i}`, streamUrl: `l${i}`, kind: "live" });
+    for (let i = 1; i <= 5; i++) toggleFavorite(profile.id, source.id, "live", `c${i}`);
+    renderHome();
+    const page = document.scrollingElement ?? document.documentElement;
+
+    press("ArrowDown");
+    expect(useFocusStore.getState().focusedId).toBe("home-mylist:c5");
+    page.scrollTop = 400; // scrolled down to My Channels
+    press("ArrowUp");
+    expect(useFocusStore.getState().focusedId).toBe("live");
+    expect(page.scrollTop).toBe(0);
+
+    page.scrollTop = 400;
+    act(() => useFocusStore.getState().focus("home-mylist:c5"));
+    act(() => useFocusStore.getState().focus("settings"));
+    expect(page.scrollTop).toBe(0);
+  });
+});
+
+describe("HomeScreen Recently Watched and My List", () => {
+  const base = { profileId: profile.id, sourceId: source.id };
+
+  beforeEach(() => {
+    clearAllCachedContent();
+    localStorage.clear();
+    liveChannels.length = 0;
+    savedMovies.length = 0;
+    savedSeries.length = 0;
+    __resetHomeFocusMemoryForTests();
+    useFocusStore.getState().clearGraph("home-grid");
+  });
+  afterEach(() => {
+    useFocusStore.getState().clearGraph("home-grid");
+    localStorage.clear();
+    liveChannels.length = 0;
+  });
+
+  it("shows the ten most recent films and series, newest first, without channels, and opens them", () => {
+    for (let i = 1; i <= 12; i++) {
+      recordWatchHistory({ ...base, kind: "movie", contentId: `m${i}`, title: `Film ${i}`, streamUrl: `f${i}`, positionSeconds: 60, durationSeconds: 6000 });
+    }
+    recordWatchHistory({ ...base, kind: "live", contentId: "c1", title: "News 24", streamUrl: "l1" });
+    const onPlayMovie = vi.fn();
+    const onSelectTile = vi.fn();
+    render(<HomeScreen source={source} platform="web" profile={profile} onSelectTile={onSelectTile} onOpenProfiles={() => {}} {...noPlayback} onPlayMovie={onPlayMovie} />);
+
+    expect(screen.getByText("Film 12")).toBeTruthy();
+    expect(screen.getByText("Film 3")).toBeTruthy();
+    expect(screen.queryByText("Film 2")).toBeNull();
+    expect(screen.queryByText("News 24")).toBeNull();
+
+    press("ArrowDown");
+    expect(useFocusStore.getState().focusedId).toBe("home-recent:movie:m12");
+    press("Enter");
+    expect(onPlayMovie).toHaveBeenCalledWith(expect.objectContaining({ id: "m12" }), { resume: true });
+
+    act(() => useFocusStore.getState().focus("home-recent:movie:m3"));
+    press("ArrowRight");
+    expect(useFocusStore.getState().focusedId).toBe("home-recent-all");
+    press("Enter");
+    expect(onSelectTile).toHaveBeenCalledWith("history");
+  });
+
+  it("lists every channel in My List as My Channels, newest first, in one sideways-scrolling row, and plays one with My List as the lineup", () => {
+    for (let i = 1; i <= 12; i++) liveChannels.push({ id: `c${i}`, name: `Channel ${i}`, streamUrl: `l${i}`, kind: "live" });
+    for (let i = 1; i <= 12; i++) toggleFavorite(profile.id, source.id, "live", `c${i}`);
+    toggleFavorite(profile.id, source.id, "movie", "m1"); // not a channel
+    const onPlayChannel = vi.fn();
+    render(<HomeScreen source={source} platform="web" profile={profile} onSelectTile={() => {}} onOpenProfiles={() => {}} {...noPlayback} onPlayChannel={onPlayChannel} />);
+
+    expect(screen.getByText("Channel 12")).toBeTruthy();
+    expect(screen.getByText("Channel 1")).toBeTruthy(); // all twelve, not just the first ten
+
+    expect(screen.getByRole("heading", { name: "My Channels" })).toBeTruthy();
+
+    // My Channels sits right under the cards, as one row.
+    press("ArrowDown");
+    expect(useFocusStore.getState().focusedId).toBe("home-mylist:c12");
+    press("ArrowDown");
+    expect(useFocusStore.getState().focusedId).toBe("home-mylist:c12"); // one row only
+    // No films or series saved: that row and its title are left out, and My List's See all ends this row instead.
+    expect(screen.queryByRole("heading", { name: "My List · Movies & Series" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Recently Watched" })).toBeNull();
+    act(() => useFocusStore.getState().focus("home-mylist:c1"));
+    press("ArrowRight");
+    expect(useFocusStore.getState().focusedId).toBe("home-mylist-all");
+
+    act(() => useFocusStore.getState().focus("home-mylist:c12"));
+    press("Enter");
+    const [channel, lineup] = onPlayChannel.mock.calls[0];
+    expect(channel.id).toBe("c12");
+    expect(lineup.lineup.map((c: Channel) => c.id)).toEqual(["c12", "c11", "c10", "c9", "c8", "c7", "c6", "c5", "c4", "c3", "c2", "c1"]);
+    expect(lineup.directory).toHaveLength(12);
+  });
+
+  it("ends with My List's latest films and series; a film plays, a series opens", () => {
+    savedMovies.push({ id: "m1", name: "Inception", streamUrl: "f1", kind: "movie" });
+    savedSeries.push({ id: "s1", name: "The Night Agent" });
+    toggleFavorite(profile.id, source.id, "movie", "m1");
+    toggleFavorite(profile.id, source.id, "series", "s1");
+    recordWatchHistory({ ...base, kind: "movie", contentId: "w1", title: "Watched Film", streamUrl: "w", positionSeconds: 60, durationSeconds: 6000 });
+    const onPlayMovie = vi.fn();
+    const onOpenSeries = vi.fn();
+    const onSelectTile = vi.fn();
+    render(
+      <HomeScreen source={source} platform="web" profile={profile} onSelectTile={onSelectTile} onOpenProfiles={() => {}} {...noPlayback} onPlayMovie={onPlayMovie} onOpenSeries={onOpenSeries} />,
+    );
+
+    expect(screen.getByRole("heading", { name: "My List · Movies & Series" })).toBeTruthy();
+    press("ArrowDown"); // Recently Watched (no channels saved)
+    expect(useFocusStore.getState().focusedId).toBe("home-recent:movie:w1");
+    press("ArrowDown"); // newest saved first
+    expect(useFocusStore.getState().focusedId).toBe("home-mylist-title:series:s1");
+    press("Enter");
+    expect(onOpenSeries).toHaveBeenCalledWith("s1");
+    press("ArrowRight");
+    press("Enter");
+    expect(onPlayMovie).toHaveBeenCalledWith(expect.objectContaining({ id: "m1" }));
+    press("ArrowRight");
+    expect(useFocusStore.getState().focusedId).toBe("home-mylist-all");
+    press("Enter");
+    expect(onSelectTile).toHaveBeenCalledWith("favourites");
   });
 });

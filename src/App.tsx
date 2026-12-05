@@ -537,30 +537,6 @@ export function App(): JSX.Element {
   };
   closePlaybackRef.current = closePlayback;
 
-  if (activeTab === "home" && !isKids) {
-    // Home is a static menu with nothing playable on it, so unlike every
-    // other tab below it never hosts a PlayerScreen overlay. (A Kids
-    // profile's Home has recommendation rails, so it's rendered below with
-    // the other tabs.)
-    return (
-      <HomeScreen
-        source={activeSource}
-        sources={sources}
-        onSelectSource={handleSetActiveSource}
-        platform={platform}
-        profile={activeProfile}
-        onSelectTile={(tileId) => {
-          setPendingSeriesId(null);
-          setActiveTab(tileId as TabId);
-        }}
-        onOpenProfiles={() => {
-          setIsLeavingKids(isKids);
-          setActiveProfile(null);
-        }}
-      />
-    );
-  }
-
   const goHome = () => {
     setPendingSeriesId(null);
     setSeriesReturnTab(null);
@@ -570,7 +546,33 @@ export function App(): JSX.Element {
 
   return (
     <div style={{ minHeight: "100vh" }}>
-      {activeTab === "home" && (
+      {activeTab === "home" && !isKids && (
+        <HomeScreen
+          source={activeSource}
+          sources={sources}
+          onSelectSource={handleSetActiveSource}
+          platform={platform}
+          profile={activeProfile}
+          onSelectTile={(tileId) => {
+            setPendingSeriesId(null);
+            setActiveTab(tileId as TabId);
+          }}
+          onOpenProfiles={() => {
+            setIsLeavingKids(false);
+            setActiveProfile(null);
+          }}
+          onPlayChannel={playLive}
+          onPlayMovie={playMovie}
+          onContinueSeries={continueSeries}
+          onOpenSeries={(seriesId) => {
+            setPendingSeriesId(seriesId);
+            setActiveTab("series");
+          }}
+          refreshKey={historyVersion}
+          isPlaybackOpen={Boolean(playbackUrl)}
+        />
+      )}
+      {activeTab === "home" && isKids && (
         <KidsHomeScreen
           source={activeSource}
           sources={sources}
@@ -721,7 +723,7 @@ export function App(): JSX.Element {
         />
       )}
 
-      {!playbackUrl && activeTab === "home" && syncPillLabel && <SyncPill label={syncPillLabel} />}
+      {!playbackUrl && activeTab === "home" && isKids && syncPillLabel && <SyncPill label={syncPillLabel} />}
       {!playbackUrl && kidsNotice && <Toast message={kidsNotice} tone="error" onDismiss={dismissKidsNotice} />}
 
       {playbackUrl && (

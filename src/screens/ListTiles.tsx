@@ -54,24 +54,25 @@ export function ChannelTile({
         role="button"
         tabIndex={-1}
         onClick={onSelect}
+        // Every tile is exactly 16:9: the logo and the text are positioned inside the face rather than
+        // laid out in flow, so a logo's own size (a tall or very large image) can never stretch the
+        // tile — tiles in a row stay the same height whatever their artwork.
         faceStyle={{
           aspectRatio: "16 / 9",
-          display: "flex",
-          flexDirection: "column",
           background: isFocused ? "linear-gradient(160deg, #3a3d48 0%, #262830 100%)" : "linear-gradient(160deg, #23252d 0%, #17181d 100%)",
         }}
       >
-        <div style={{ flex: 1, minHeight: 0, padding: "1.25rem 2.5rem 0.5rem" }}>
+        <div style={{ position: "absolute", top: "1.25rem", left: "2.5rem", right: "2.5rem", bottom: subtitle ? "4.5rem" : "3.25rem" }}>
           <URLImage src={imageUrl} alt="" seed={seed} objectFit="contain" placeholderIcon={SECTION_ICONS.live} />
         </div>
-        <div style={{ padding: subtitle ? "0 1.25rem 0.25rem" : "0 1.25rem 1rem", fontSize: TV_TEXT, fontWeight: 700, color: "#fff", textAlign: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {title}
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: subtitle ? "0 1.25rem 0.875rem" : "0 1.25rem 1rem", textAlign: "center" }}>
+          <div style={{ fontSize: TV_TEXT, fontWeight: 700, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</div>
+          {subtitle && (
+            <div style={{ marginTop: "0.25rem", fontSize: "1.0625rem", color: "rgba(255,255,255,0.65)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {subtitle}
+            </div>
+          )}
         </div>
-        {subtitle && (
-          <div style={{ padding: "0 1.25rem 0.875rem", fontSize: "1.0625rem", color: "rgba(255,255,255,0.65)", textAlign: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {subtitle}
-          </div>
-        )}
         {isEditing && (
           <div style={{ position: "absolute", top: "0.75rem", right: "0.75rem" }}>
             <RemoveBadge />

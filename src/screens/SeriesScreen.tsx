@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PlatformId, PlaylistSource, Profile, SeriesDetails, SeriesEpisode } from "@core";
 import type { FocusNode } from "@ui";
-import { Check, Play, Plus, RefreshCw, RotateCcw, Star } from "lucide-react";
+import { ArrowDown01, ArrowDown10, Check, Play, Plus, RefreshCw, RotateCcw, Star, type LucideIcon } from "lucide-react";
 import {
   CategoryRail,
   categoryRailItemId,
@@ -131,6 +131,8 @@ export function SeriesScreen({
   const clearGraph = useFocusStore((state) => state.clearGraph);
   const [selected, setSelectedState] = useState<string | null>(initialSelectedId ?? null);
   const [activeSeason, setActiveSeason] = useState<number | null>(null);
+  // Episode order on the detail page — kept while browsing, so it carries over from one series to the next.
+  const [episodeOrder, setEpisodeOrder] = useState<"asc" | "desc">("asc");
   // Remembered per profile, so a Kids profile never reopens a category a parent was browsing.
   const memoryKey = `${profile.id}:${source.id}`;
   const [activeCategoryId, setActiveCategoryId] = useState(() => lastCategoryBySource.get(memoryKey) ?? ALL_CATEGORIES_ID);
@@ -293,10 +295,12 @@ export function SeriesScreen({
 
   const seasons = useMemo(() => Array.from(new Set(episodes.map((ep) => ep.season))).sort((a, b) => a - b), [episodes]);
   const currentSeason = activeSeason ?? seasons[0] ?? null;
-  const seasonEpisodes = useMemo(
+  const seasonEpisodesAsc = useMemo(
     () => episodes.filter((ep) => ep.season === currentSeason).sort((a, b) => a.episode - b.episode),
     [episodes, currentSeason],
   );
+  // The row as shown: first episode first, or (descending) the latest first.
+  const seasonEpisodes = useMemo(() => (episodeOrder === "desc" ? [...seasonEpisodesAsc].reverse() : seasonEpisodesAsc), [seasonEpisodesAsc, episodeOrder]);
 
   // Lookups (open detail/favourite/backdrop) search whichever list is actually on screen.
   const visibleSeries = useMemo(() => gridSeries ?? shelves.flatMap((shelf) => shelf.items), [gridSeries, shelves]);
@@ -316,7 +320,8 @@ export function SeriesScreen({
   // click (touch/pointer) and their focus nodes' onSelect (D-pad OK), which
   // read them through detailActionsRef so the focus graph isn't rebuilt on
   // every render.
-  const playTarget = resumeEpisode ?? seasonEpisodes[0];
+  // Play starts the season from its first episode whichever way the row is sorted.
+  const playTarget = resumeEpisode ?? seasonEpisodesAsc[0];
   const handleDetailPlay = (): void => {
     if (playTarget) playEpisode(playTarget, playTarget.id === resumeEpisode?.id);
   };
@@ -325,8 +330,9 @@ export function SeriesScreen({
     toggleFavorite(profile.id, source.id, "series", selected);
     setFavoritesVersion((v) => v + 1);
   };
-  const detailActionsRef = useRef({ play: handleDetailPlay, toggleFavorite: handleDetailToggleFavorite });
-  detailActionsRef.current = { play: handleDetailPlay, toggleFavorite: handleDetailToggleFavorite };
+  const handleToggleEpisodeOrder = (): void => setEpisodeOrder((order) => (order === "asc" ? "desc" : "asc"));
+  const detailActionsRef = useRef({ play: handleDetailPlay, toggleFavorite: handleDetailToggleFavorite, toggleOrder: handleToggleEpisodeOrder });
+  detailActionsRef.current = { play: handleDetailPlay, toggleFavorite: handleDetailToggleFavorite, toggleOrder: handleToggleEpisodeOrder };
 
   // Header for the content area: the category (or search) being shown and,
   // for a single category, how many titles it holds.
@@ -473,7 +479,7 @@ export function SeriesScreen({
   useEffect(() => () => clearGraph(CONTENT_ENTRY_SCOPE), [clearGraph]);
 
 
-  // Detail view's focus graph: three rows — actions (Play, My List),
+  // Detail view's focus graph: three rows — actions (Play, My List, and Sort when there's more than one episode),
   // season tabs, and the episode row — chained so Up/Down move between
   // rows: into the episodes from the tab of the season on screen, and back
   // up to that same tab. Starts on Play.
@@ -485,9 +491,17 @@ export function SeriesScreen({
     const activeTabId = hasSeasonTabs && currentSeason !== null ? seasonTabId(currentSeason) : undefined;
     const belowActions = activeTabId ?? episodeIds[0];
 
+    const canSort = episodeIds.length > 1;
     const actionNodes: FocusNode[] = [
       { id: DETAIL_PLAY_ID, neighbors: { right: DETAIL_FAVORITE_ID, down: belowActions }, onSelect: () => detailActionsRef.current.play() },
-      { id: DETAIL_FAVORITE_ID, neighbors: { left: DETAIL_PLAY_ID, down: belowActions }, onSelect: () => detailActionsRef.current.toggleFavorite() },
+      {
+        id: DETAIL_FAVORITE_ID,
+        neighbors: { left: DETAIL_PLAY_ID, right: canSort ? DETAIL_SORT_ID : undefined, down: belowActions },
+        onSelect: () => detailActionsRef.current.toggleFavorite(),
+      },
+      ...(canSort
+        ? [{ id: DETAIL_SORT_ID, neighbors: { left: DETAIL_FAVORITE_ID, down: belowActions }, onSelect: () => detailActionsRef.current.toggleOrder() }]
+        : []),
     ];
     const seasonNodes: FocusNode[] = hasSeasonTabs
       ? seasons.map((season, index) => ({
@@ -661,6 +675,8 @@ export function SeriesScreen({
           canResume={Boolean(resumeEpisode)}
           onPlay={handleDetailPlay}
           onToggleFavorite={handleDetailToggleFavorite}
+          episodeOrder={seasonEpisodes.length > 1 ? episodeOrder : undefined}
+          onToggleEpisodeOrder={handleToggleEpisodeOrder}
         />
 
         <div style={{ padding: `2.5rem ${BROWSE_SIDE_PADDING} 0` }}>
@@ -674,6 +690,8 @@ export function SeriesScreen({
         </div>
         {!isEpisodesLoading && seasonEpisodes.length > 0 && (
           <Shelf
+            // Remounted on a re-sort so the row starts from its (new) first episode rather than mid-scroll.
+            key={episodeOrder}
             items={seasonEpisodes}
             getId={(episode) => episode.id}
             leftInset={BROWSE_SIDE_PADDING}
@@ -754,6 +772,7 @@ export function SeriesScreen({
 /** Focus ids of the detail page's two action buttons. */
 const DETAIL_PLAY_ID = "series-hero-play";
 const DETAIL_FAVORITE_ID = "series-hero-favorite";
+const DETAIL_SORT_ID = "series-hero-sort";
 const seasonTabId = (season: number) => `season-tab:${season}`;
 
 interface SeriesHeroProps {
@@ -770,6 +789,9 @@ interface SeriesHeroProps {
   canResume: boolean;
   onPlay: () => void;
   onToggleFavorite: () => void;
+  /** The episode row's order; omitted (no Sort button) when there's nothing to sort. */
+  episodeOrder?: "asc" | "desc";
+  onToggleEpisodeOrder: () => void;
 }
 
 /**
@@ -792,6 +814,8 @@ function SeriesHero({
   canResume,
   onPlay,
   onToggleFavorite,
+  episodeOrder,
+  onToggleEpisodeOrder,
 }: SeriesHeroProps): JSX.Element {
   const year = details.releaseDate ? new Date(details.releaseDate).getFullYear() : undefined;
   const hasMetaRow = Boolean(details.rating || year || (details.genre && details.genre.length > 0) || seasonCount > 0);
@@ -889,6 +913,14 @@ function SeriesHero({
           <div style={{ display: "flex", gap: "1.25rem", marginTop: "2rem" }}>
             <DetailActionButton id={DETAIL_PLAY_ID} icon={canResume ? RotateCcw : Play} label={playLabel} onSelect={onPlay} />
             <DetailActionButton id={DETAIL_FAVORITE_ID} icon={isFavorited ? Check : Plus} label="My List" onSelect={onToggleFavorite} />
+            {episodeOrder && (
+              <DetailActionButton
+                id={DETAIL_SORT_ID}
+                icon={episodeOrder === "asc" ? ArrowDown01 : ArrowDown10}
+                label={episodeOrder === "asc" ? "Sort: Ascending" : "Sort: Descending"}
+                onSelect={onToggleEpisodeOrder}
+              />
+            )}
           </div>
         </div>
       </div>
@@ -902,7 +934,7 @@ function SeriesHero({
  * translucent. Only transform animates. The Focusable is sized to the
  * button — its default 100% width would stretch it across the row.
  */
-function DetailActionButton({ id, icon: Icon, label, onSelect }: { id: string; icon: typeof Play; label: string; onSelect: () => void }): JSX.Element {
+function DetailActionButton({ id, icon: Icon, label, onSelect }: { id: string; icon: LucideIcon; label: string; onSelect: () => void }): JSX.Element {
   const isFocused = useIsFocused(id);
   return (
     <Focusable id={id} style={{ width: "auto", height: "auto" }}>

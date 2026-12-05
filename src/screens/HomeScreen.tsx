@@ -1,15 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ListVideo, RefreshCw, type LucideIcon } from "lucide-react";
-import type { PlatformId, PlaylistSource, Profile } from "@core";
+import type { Channel, PlatformId, PlaylistSource, Profile, SeriesInfo, WatchHistoryEntry } from "@core";
 import {
+  BROWSE_GAP,
+  BROWSE_SIDE_PADDING,
+  buildShelfFocusGraph,
   Clock,
   Focusable,
+  FocusCard,
+  HeaderButton,
   SearchButton,
   LiftSurface,
   MeshBackground,
+  POSTER_WIDTH,
   ProfileSwitcher,
   PROFILE_SWITCHER_FOCUS_ID,
   SECTION_ICONS,
+  SeeAllCard,
+  Shelf,
   useFocusStore,
   useRemoteInput,
   useIsFocused,
@@ -17,8 +25,15 @@ import {
 } from "@ui";
 import type { FocusNode } from "@ui";
 import { loadPlaylistInfo } from "../content-loader.js";
+import { withChannelNumbers, type ChannelLineup } from "../channel-lineup.js";
+import { loadFavorites, loadWatchHistory } from "../profile-store.js";
 import { syncSource } from "../sync/sync-manager.js";
+import { useFavoritesRevision } from "../use-favorites-revision.js";
+import { useLiveChannels } from "../use-live-channels.js";
 import { PLAYLIST_CHIP_ID, PlaylistChip, PlaylistPicker } from "./PlaylistPicker.js";
+import { useSavedRecords } from "./FavouritesScreen.js";
+import { cardSubtitle, CompletedBadge, progressOf } from "./HistoryScreen.js";
+import { ChannelTile } from "./ListTiles.js";
 import { getSourceSyncState, useSourceSyncState } from "../sync/sync-store.js";
 import { describeRunningSync, describeSyncFailure, formatCounts, formatSyncedAgo, readSyncSummary, useSyncSummary } from "../sync/sync-summary.js";
 import { useCachedContent } from "../use-cached-content.js";
@@ -29,26 +44,13 @@ export interface HomeTile {
   icon: LucideIcon;
 }
 
-const REFRESH_TILE_ID = "refresh";
-
-/**
- * The menu's tiles. Destination ids match App.tsx's TabId values, so
- * selecting one is just onSelectTile(id); the one exception is Refresh
- * (REFRESH_TILE_ID), an action rather than a destination. The four content
- * destinations are the tall primary row; utilities sit in a shorter
- * secondary row beneath them.
- */
+/** The four destinations and App Settings, as cards across the top. Ids match App.tsx's TabId values, so selecting one is just onSelectTile(id). */
 const PRIMARY_TILES: HomeTile[] = [
   { id: "live", label: "Live TV", icon: SECTION_ICONS.live },
   { id: "movies", label: "Movies", icon: SECTION_ICONS.movies },
   { id: "series", label: "Series", icon: SECTION_ICONS.series },
   { id: "guide", label: "Guide", icon: SECTION_ICONS.guide },
-];
-const SECONDARY_TILES: HomeTile[] = [
-  { id: "favourites", label: "My List", icon: SECTION_ICONS.favourites },
-  { id: "history", label: "Recently Watched", icon: SECTION_ICONS.history },
-  { id: REFRESH_TILE_ID, label: "Refresh Playlist", icon: RefreshCw },
-  { id: "settings", label: "App Settings", icon: SECTION_ICONS.settings },
+  { id: "settings", label: "Settings", icon: SECTION_ICONS.settings },
 ];
 
 /**
@@ -61,11 +63,18 @@ const SECONDARY_TILES: HomeTile[] = [
  */
 const BACK_TO_EXIT_GRACE_MS = 500;
 
-
-/** Shared by both tile rows so their columns line up on the same outer width. */
-const MENU_MAX_WIDTH = "84rem";
-const MENU_GAP = "2rem";
 const SCOPE = "home-grid";
+/** How many items each section shows; the rows end in "See all" for the full screen. */
+const RECENT_LIMIT = 10;
+const MY_TITLES_LIMIT = 10;
+/**
+ * Cards across the screen in the top row, which My Channels' cards are sized to match: the top row's
+ * five fill the width exactly, and My Channels shows five at a time and scrolls sideways for the rest.
+ */
+const HOME_COLUMNS = 5;
+const HOME_CARD_WIDTH = `calc((100vw - 2 * ${BROWSE_SIDE_PADDING} - ${HOME_COLUMNS - 1} * ${BROWSE_GAP}) / ${HOME_COLUMNS})`;
+/** Shared by the top-row cards and the channel tiles, so the two rows look the same. */
+const CARD_RADIUS = "1rem";
 /**
  * Base colour under Home's mesh lighting. Lighter than the app-wide near
  * black (on a TV that reads as an empty void), and paired with the tile
@@ -76,73 +85,73 @@ const HOME_BASE_COLOR = "#13151b";
 
 const EMPTY_PLAYLIST_INFO = { name: "", expiresAt: null as Date | null };
 
-/**
- * The tile last opened from Home, so coming back (Home remounts on every tab
- * switch — see App.tsx) lands focus on the tile the user just left rather
- * than always resetting to the first one. Module-level on purpose: it only
- * needs to outlive HomeScreen's own mount, not an app restart.
- */
-let lastSelectedTileId: string = PRIMARY_TILES[0].id;
+/** Focus ids of the top bar's icon buttons. */
+const SEARCH_BUTTON_ID = "home-search";
+const REFRESH_ID = "refresh";
+/** The top row's Settings card. */
+const SETTINGS_ID = "settings";
+const RECENT_SEE_ALL_ID = "home-recent-all";
+const MY_LIST_SEE_ALL_ID = "home-mylist-all";
+const recentId = (entry: WatchHistoryEntry) => `home-recent:${entry.kind}:${entry.contentId}`;
+const channelId = (channel: Channel) => `home-mylist:${channel.id}`;
+const titleId = (title: MyListTitle) => `home-mylist-title:${title.kind}:${title.id}`;
 
-/** Test-only: forgets the remembered tile so each test starts from a fresh Home. */
-export function __resetHomeFocusMemoryForTests(): void {
-  lastSelectedTileId = PRIMARY_TILES[0].id;
+const EMPTY_MOVIES: Channel[] = [];
+const EMPTY_SERIES: SeriesSummary[] = [];
+type SeriesSummary = Pick<SeriesInfo, "id" | "name" | "posterUrl" | "groupTitle">;
+
+/** A film or series saved to My List, as Home's row shows it. */
+interface MyListTitle {
+  kind: "movie" | "series";
+  id: string;
+  name: string;
+  imageUrl?: string;
+  /** Set for a film: what to play. */
+  movie?: Channel;
 }
 
-/** Focus id of the top bar's Search button. */
-const SEARCH_BUTTON_ID = "home-search";
+/** Where focus starts on a fresh Home: Live TV, the first card. */
+const DEFAULT_FOCUS_ID = "live";
 
 /**
- * Header (profile chip on the left; Search and — when there's more than one
- * playlist — the playlist chip on the right) and both tile rows as one
- * focus graph. Left/Right move within a row, Up/Down move between rows
- * within the same column. Up from the primary row reaches the header item
- * above it: the profile chip over the left half, Search over the right
- * half, and the playlist chip (Search when there isn't one) over the last
- * tile. Down from any header item reaches the tiles.
+ * What was last chosen on Home, so coming back (Home remounts on every tab
+ * switch — see App.tsx) lands focus where the user left rather than always
+ * resetting to the first card. Module-level on purpose: it only needs to
+ * outlive HomeScreen's own mount, not an app restart.
  */
-function buildHomeFocusGraph(
-  onOpenProfiles: () => void,
-  onOpenSearch: () => void,
-  onRefresh: () => void,
-  onSelectTile: (id: string) => void,
-  onOpenPlaylists: (() => void) | null,
-): FocusNode[] {
-  // Both rows are the same width with the same column count, so Up/Down
-  // simply link the tiles in the same column.
-  const primaryIds = PRIMARY_TILES.map((tile) => tile.id);
-  const secondaryIds = SECONDARY_TILES.map((tile) => tile.id);
+let lastSelectedId: string = DEFAULT_FOCUS_ID;
 
-  const hasPlaylistChip = onOpenPlaylists !== null;
-  const lastTileId = primaryIds[primaryIds.length - 1];
+/** Test-only: forgets the remembered card so each test starts from a fresh Home. */
+export function __resetHomeFocusMemoryForTests(): void {
+  lastSelectedId = DEFAULT_FOCUS_ID;
+}
+
+/**
+ * The whole page as one focus graph. The header is the profile chip on the
+ * left and, in the top-right corner, the playlist chip (when there's more
+ * than one playlist), Search and Refresh. Below it the rows — the five
+ * top-row cards, My Channels, Recently Watched, then My List's films and
+ * series — link Up/Down by nearest column. Up from the cards reaches the
+ * header item above: the profile chip over the left half, Search over
+ * Series and Guide, Refresh over Settings.
+ */
+function buildHomeFocusGraph(rows: string[][], hasPlaylistChip: boolean, onSelect: (id: string) => void): FocusNode[] {
+  const primaryIds = rows[0];
+  const lastPrimary = primaryIds[primaryIds.length - 1];
+  const rightIds = [...(hasPlaylistChip ? [PLAYLIST_CHIP_ID] : []), SEARCH_BUTTON_ID, REFRESH_ID];
   const headerNodes: FocusNode[] = [
-    { id: PROFILE_SWITCHER_FOCUS_ID, neighbors: { down: primaryIds[0], right: SEARCH_BUTTON_ID }, onSelect: onOpenProfiles },
-    {
-      id: SEARCH_BUTTON_ID,
-      neighbors: { left: PROFILE_SWITCHER_FOCUS_ID, right: hasPlaylistChip ? PLAYLIST_CHIP_ID : undefined, down: lastTileId },
-      onSelect: onOpenSearch,
-    },
-    ...(hasPlaylistChip ? [{ id: PLAYLIST_CHIP_ID, neighbors: { left: SEARCH_BUTTON_ID, down: lastTileId }, onSelect: onOpenPlaylists }] : []),
+    { id: PROFILE_SWITCHER_FOCUS_ID, neighbors: { right: rightIds[0], down: primaryIds[0] } },
+    ...rightIds.map((id, index) => ({
+      id,
+      neighbors: { left: rightIds[index - 1] ?? PROFILE_SWITCHER_FOCUS_ID, right: rightIds[index + 1], down: lastPrimary },
+    })),
   ];
-  // Up from a tile reaches the header item above its part of the screen.
-  const headerAbove = (index: number) => {
-    if (index === primaryIds.length - 1) return hasPlaylistChip ? PLAYLIST_CHIP_ID : SEARCH_BUTTON_ID;
-    return index >= primaryIds.length / 2 ? SEARCH_BUTTON_ID : PROFILE_SWITCHER_FOCUS_ID;
-  };
-
-  const primaryNodes: FocusNode[] = primaryIds.map((id, index) => ({
-    id,
-    neighbors: { left: primaryIds[index - 1], right: primaryIds[index + 1], up: headerAbove(index), down: secondaryIds[index] },
-    onSelect: () => onSelectTile(id),
-  }));
-
-  const secondaryNodes: FocusNode[] = secondaryIds.map((id, index) => ({
-    id,
-    neighbors: { left: secondaryIds[index - 1], right: secondaryIds[index + 1], up: primaryIds[index] },
-    onSelect: () => (id === REFRESH_TILE_ID ? onRefresh() : onSelectTile(id)),
-  }));
-
-  return [...headerNodes, ...primaryNodes, ...secondaryNodes];
+  const headerAbove = (index: number) =>
+    index === primaryIds.length - 1 ? REFRESH_ID : index >= Math.floor(primaryIds.length / 2) ? SEARCH_BUTTON_ID : PROFILE_SWITCHER_FOCUS_ID;
+  const bodyNodes = buildShelfFocusGraph(rows).map((node, index) =>
+    index < primaryIds.length ? { ...node, neighbors: { ...node.neighbors, up: headerAbove(index) } } : node,
+  );
+  return [...headerNodes, ...bodyNodes].map((node) => ({ ...node, onSelect: () => onSelect(node.id) }));
 }
 
 export interface HomeScreenProps {
@@ -154,26 +163,49 @@ export interface HomeScreenProps {
   profile: Profile;
   onSelectTile: (tileId: string) => void;
   onOpenProfiles: () => void;
+  /** The lineup lets the player change channel with CH+/CH− and number keys. */
+  onPlayChannel: (channel: Channel, lineup: ChannelLineup) => void;
+  /** resume: continue where it was left (no Resume/Start Over prompt). */
+  onPlayMovie: (movie: Channel, options?: { resume?: boolean }) => void;
+  /** Plays the series' saved episode (continuing it, or the next one). */
+  onContinueSeries: (entry: WatchHistoryEntry) => void;
+  onOpenSeries: (seriesId: string) => void;
+  /** Bumped by the app whenever the player closes, so Recently Watched re-reads. */
+  refreshKey?: number;
+  /** True while PlayerScreen is open on top of Home — Home's own remote input is off meanwhile. */
+  isPlaybackOpen?: boolean;
 }
 
 /**
- * Home hub shown after profile selection: a static menu grid of every app
- * destination under a header (profile switcher, clock). Back exits the app.
+ * Home, laid out like Apple TV / Google TV without the hero artwork or
+ * carousels: a top bar (profile chip, clock; Search and Refresh Playlist as
+ * icons in the top-right corner), the four destinations and Settings as
+ * cards, then My Channels (every channel in My List, newest
+ * first, scrolling sideways), Recently Watched (the latest ten films and series) and My
+ * List's latest ten films and series. Back exits the app.
  *
- * Deliberately does no content work — no hero, no recommendation shelves,
- * and no background fetch/sync/prefetch jobs (those
- * previously ran from here). On TV hardware the old Home spent its first
- * seconds competing with its own data loading; this version renders a
- * fixed set of tiles and nothing else, so it's instant and D-pad input is
- * never starved. The one network call it can make is the user-initiated
- * Refresh action.
- *
- * The footer's playlist name/expiry comes from the cache the sync
- * manager's sign-in stage keeps, and its sync line ("Updated 2h ago",
- * "Syncing Movies…", a failure) from sync-store.ts and the tables' own sync
- * records — local reads only; Home never triggers a fetch of its own.
+ * Everything here is a local read: history and My List from localStorage,
+ * and — only when My List has something in it — the live channel list and
+ * the saved titles from the local tables. The one network call Home makes is the user-initiated
+ * Refresh. The footer's playlist name/expiry comes from the cache the sync
+ * manager's sign-in stage keeps, and its sync line from sync-store.ts and
+ * the tables' own sync records.
  */
-export function HomeScreen({ source, sources = [], onSelectSource, platform, profile, onSelectTile, onOpenProfiles }: HomeScreenProps): JSX.Element {
+export function HomeScreen({
+  source,
+  sources = [],
+  onSelectSource,
+  platform,
+  profile,
+  onSelectTile,
+  onOpenProfiles,
+  onPlayChannel,
+  onPlayMovie,
+  onContinueSeries,
+  onOpenSeries,
+  refreshKey = 0,
+  isPlaybackOpen = false,
+}: HomeScreenProps): JSX.Element {
   const setGraph = useFocusStore((state) => state.setGraph);
   const clearGraph = useFocusStore((state) => state.clearGraph);
 
@@ -239,17 +271,66 @@ export function HomeScreen({ source, sources = [], onSelectSource, platform, pro
     enabled: false,
   });
 
-  const handleSelectTile = useCallback(
-    (id: string) => {
-      lastSelectedTileId = id;
-      onSelectTile(id);
+  // Recently Watched: the latest films and series, newest first (channels are in My Channels).
+  const recent = useMemo(() => {
+    void refreshKey;
+    return loadWatchHistory(profile.id, source.id)
+      .filter((e) => e.kind !== "live")
+      .slice(0, RECENT_LIMIT);
+  }, [profile.id, source.id, refreshKey]);
+
+  // My List, newest first.
+  const favoritesRevision = useFavoritesRevision();
+  const favorites = useMemo(() => {
+    void favoritesRevision;
+    return loadFavorites(profile.id)
+      .filter((f) => f.sourceId === source.id)
+      .reverse();
+  }, [profile.id, source.id, favoritesRevision]);
+  const liveFavoriteIds = useMemo(() => favorites.filter((f) => f.contentKind === "live").map((f) => f.contentId), [favorites]);
+
+  // My List's films and series: the latest few, resolved from the local catalog tables.
+  const savedTitles = useMemo(() => favorites.filter((f) => f.contentKind !== "live").slice(0, MY_TITLES_LIMIT), [favorites]);
+  const savedMovieIds = useMemo(() => savedTitles.filter((f) => f.contentKind === "movie").map((f) => f.contentId), [savedTitles]);
+  const savedSeriesIds = useMemo(() => savedTitles.filter((f) => f.contentKind === "series").map((f) => f.contentId), [savedTitles]);
+  const savedMovies = useSavedRecords(source, "vod", savedMovieIds, EMPTY_MOVIES);
+  const savedSeries = useSavedRecords<SeriesSummary>(source, "series", savedSeriesIds, EMPTY_SERIES);
+  const myTitles = useMemo<MyListTitle[]>(() => {
+    const movieById = new Map(savedMovies.map((m) => [m.id, m]));
+    const seriesById = new Map(savedSeries.map((x) => [x.id, x]));
+    return savedTitles.flatMap((f): MyListTitle[] => {
+      if (f.contentKind === "movie") {
+        const movie = movieById.get(f.contentId);
+        return movie ? [{ kind: "movie", id: movie.id, name: movie.name, imageUrl: movie.logoUrl, movie }] : [];
+      }
+      const info = seriesById.get(f.contentId);
+      return info ? [{ kind: "series", id: info.id, name: info.name, imageUrl: info.posterUrl }] : [];
+    });
+  }, [savedTitles, savedMovies, savedSeries]);
+  const { channels: liveChannels } = useLiveChannels(source, { enabled: liveFavoriteIds.length > 0 });
+  const numberedLive = useMemo(() => withChannelNumbers(liveChannels), [liveChannels]);
+  const favoriteChannels = useMemo(() => {
+    const byId = new Map(numberedLive.map((c) => [c.id, c]));
+    return liveFavoriteIds.flatMap((id) => byId.get(id) ?? []);
+  }, [numberedLive, liveFavoriteIds]);
+
+  const openRecent = useCallback(
+    (entry: WatchHistoryEntry) => {
+      if (entry.kind === "movie") {
+        onPlayMovie({ id: entry.contentId, name: entry.title, streamUrl: entry.streamUrl ?? "", logoUrl: entry.imageUrl, kind: "movie" }, { resume: !entry.finished });
+      } else if (entry.finished) {
+        onOpenSeries(entry.contentId);
+      } else {
+        onContinueSeries(entry);
+      }
     },
-    [onSelectTile],
+    [onPlayMovie, onOpenSeries, onContinueSeries],
   );
-  const openSearch = useCallback(() => {
-    lastSelectedTileId = SEARCH_BUTTON_ID; // back on Search when returning Home
-    onSelectTile("search");
-  }, [onSelectTile]);
+  const openTitle = useCallback((title: MyListTitle) => (title.movie ? onPlayMovie(title.movie) : onOpenSeries(title.id)), [onPlayMovie, onOpenSeries]);
+  const openChannel = useCallback(
+    (channel: Channel) => onPlayChannel(channel, { lineup: favoriteChannels, directory: numberedLive }),
+    [onPlayChannel, favoriteChannels, numberedLive],
+  );
 
   // Playlist switching: a header chip, shown only when there's something to switch to.
   const canSwitchPlaylist = sources.length > 1 && onSelectSource !== undefined;
@@ -269,24 +350,74 @@ export function HomeScreen({ source, sources = [], onSelectSource, platform, pro
     [onSelectSource],
   );
 
+  // What each focus id does on OK. Read through a ref so the graph only rebuilds when the layout changes.
+  const selectRef = useRef<(id: string) => void>(() => {});
+  selectRef.current = (id: string) => {
+    if (id === PROFILE_SWITCHER_FOCUS_ID) return onOpenProfiles();
+    if (id === PLAYLIST_CHIP_ID) return openPicker();
+    if (id === REFRESH_ID) return handleRefresh();
+    lastSelectedId = id;
+    if (id === SEARCH_BUTTON_ID) return onSelectTile("search");
+    if (id === SETTINGS_ID) return onSelectTile("settings");
+    if (id === RECENT_SEE_ALL_ID) return onSelectTile("history");
+    if (id === MY_LIST_SEE_ALL_ID) return onSelectTile("favourites");
+    const entry = recent.find((candidate) => recentId(candidate) === id);
+    if (entry) return openRecent(entry);
+    const channel = favoriteChannels.find((candidate) => channelId(candidate) === id);
+    if (channel) return openChannel(channel);
+    const title = myTitles.find((candidate) => titleId(candidate) === id);
+    if (title) return openTitle(title);
+    onSelectTile(id);
+  };
+
+  const recentIds = recent.map(recentId);
+  const channelIds = favoriteChannels.map(channelId);
+  const titleIds = myTitles.map(titleId);
+  const layoutKey = `${channelIds.join(",")}|${recentIds.join(",")}|${titleIds.join(",")}`;
   useEffect(() => {
     // The picker takes the D-pad while open: nothing behind it is reachable.
     if (isPickerOpen) {
       setGraph(SCOPE, []);
       return;
     }
-    setGraph(SCOPE, buildHomeFocusGraph(onOpenProfiles, openSearch, handleRefresh, handleSelectTile, canSwitchPlaylist ? openPicker : null), lastSelectedTileId);
+    // My List's See all ends the Movies & Series row, or — with no titles saved — the My Channels grid.
+    const channelRow = titleIds.length === 0 && channelIds.length > 0 ? [...channelIds, MY_LIST_SEE_ALL_ID] : channelIds;
+    const rows = [
+      PRIMARY_TILES.map((tile) => tile.id),
+      ...(channelRow.length > 0 ? [channelRow] : []),
+      ...(recentIds.length > 0 ? [[...recentIds, RECENT_SEE_ALL_ID]] : []),
+      ...(titleIds.length > 0 ? [[...titleIds, MY_LIST_SEE_ALL_ID]] : []),
+    ];
+    const nodes = buildHomeFocusGraph(rows, canSwitchPlaylist, (id) => selectRef.current(id));
+    setGraph(SCOPE, nodes, nodes.some((node) => node.id === lastSelectedId) ? lastSelectedId : DEFAULT_FOCUS_ID);
     if (refocusChipRef.current) {
       refocusChipRef.current = false;
       useFocusStore.getState().focus(PLAYLIST_CHIP_ID);
     }
-  }, [setGraph, onOpenProfiles, openSearch, handleRefresh, handleSelectTile, canSwitchPlaylist, openPicker, isPickerOpen]);
+    // layoutKey stands in for recentIds and channelIds.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setGraph, layoutKey, canSwitchPlaylist, isPickerOpen]);
   useEffect(() => () => clearGraph(SCOPE), [clearGraph]);
 
-  // Tiles and the profile switcher carry their own node onSelect (see
-  // buildHomeFocusGraph), which the focus store's select() invokes — so the
-  // only screen-level handler is Back, which exits the app.
-  useRemoteInput(platform, { onBack: () => (isPickerOpen ? closePicker() : handleBack()) });
+  // The page scrolls; back at the header or the destination cards, scroll the page all the way to the
+  // top — not just the header into view, which would leave the top safe-area margin scrolled off and the
+  // focused (enlarged) header button clipped at the screen edge. scrollTop rather than scrollTo(), which
+  // older webOS browsers lack on elements.
+  useEffect(() => {
+    const topIds = new Set([PROFILE_SWITCHER_FOCUS_ID, PLAYLIST_CHIP_ID, SEARCH_BUTTON_ID, REFRESH_ID, SETTINGS_ID, ...PRIMARY_TILES.map((tile) => tile.id)]);
+    return useFocusStore.subscribe((state, prev) => {
+      if (state.focusedId !== prev.focusedId && state.focusedId && topIds.has(state.focusedId)) {
+        (document.scrollingElement ?? document.documentElement).scrollTop = 0;
+      }
+    });
+  }, []);
+
+  // Every item carries its own node onSelect (see buildHomeFocusGraph),
+  // which the focus store's select() invokes — so the only screen-level
+  // handler is Back, which exits the app.
+  useRemoteInput(platform, { onBack: () => (isPickerOpen ? closePicker() : handleBack()) }, !isPlaybackOpen);
+
+  const select = (id: string) => () => selectRef.current(id);
 
   return (
     // Animated even on TVs: the mesh drifts on the compositor only (see
@@ -294,13 +425,12 @@ export function HomeScreen({ source, sources = [], onSelectSource, platform, pro
     <MeshBackground animate baseColor={HOME_BASE_COLOR}>
     <div
       style={{
-        height: "100vh",
-        overflow: "hidden",
+        minHeight: "100vh",
         display: "flex",
         flexDirection: "column",
         // TV-safe-area inset: most TVs overscan (crop) a few percent at each
-        // edge, so 2.5% keeps the header and footer inside the visible area.
-        padding: "2.5vh 2.5vw",
+        // edge, so the top and bottom keep the header and footer inside the visible area.
+        padding: "2.5vh 0",
         boxSizing: "border-box",
       }}
     >
@@ -311,6 +441,7 @@ export function HomeScreen({ source, sources = [], onSelectSource, platform, pro
           alignItems: "flex-start",
           justifyContent: "space-between",
           flexShrink: 0,
+          padding: `0 ${BROWSE_SIDE_PADDING}`,
         }}
       >
         {/* Sized to the chip, not Focusable's default 100% — otherwise the wrapper spans the whole header. */}
@@ -320,35 +451,98 @@ export function HomeScreen({ source, sources = [], onSelectSource, platform, pro
         <div style={{ position: "absolute", left: "50%", top: 0, transform: "translateX(-50%)" }}>
           <Clock />
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "1.25rem" }}>
-          <SearchButton id={SEARCH_BUTTON_ID} onSelect={openSearch} />
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
           {canSwitchPlaylist && (
             <Focusable id={PLAYLIST_CHIP_ID} style={{ width: "auto", height: "auto" }}>
               <PlaylistChip source={source} onOpen={openPicker} />
             </Focusable>
           )}
+          <SearchButton id={SEARCH_BUTTON_ID} onSelect={select(SEARCH_BUTTON_ID)} iconOnly />
+          <HeaderButton id={REFRESH_ID} label="Refresh Playlist" icon={RefreshCw} onSelect={select(REFRESH_ID)} iconOnly spinning={isRefreshing} />
         </div>
       </header>
 
-      <main style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: MENU_GAP }}>
-        <div style={{ display: "grid", gridTemplateColumns: `repeat(${PRIMARY_TILES.length}, 1fr)`, gap: MENU_GAP, width: "100%", maxWidth: MENU_MAX_WIDTH }}>
+      <main style={{ flex: 1 }}>
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(${HOME_COLUMNS}, ${HOME_CARD_WIDTH})`, gap: BROWSE_GAP, padding: `3rem ${BROWSE_SIDE_PADDING} 3.5rem` }}>
           {PRIMARY_TILES.map((tile) => (
-            <PrimaryTile key={tile.id} tile={tile} onSelect={() => handleSelectTile(tile.id)} />
+            <PrimaryTile key={tile.id} tile={tile} onSelect={select(tile.id)} />
           ))}
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: `repeat(${SECONDARY_TILES.length}, 1fr)`, gap: MENU_GAP, width: "100%", maxWidth: MENU_MAX_WIDTH }}>
-          {SECONDARY_TILES.map((tile) => (
-            <SecondaryTile
-              key={tile.id}
-              tile={tile}
-              isSpinning={tile.id === REFRESH_TILE_ID && isRefreshing}
-              onSelect={() => (tile.id === REFRESH_TILE_ID ? handleRefresh() : handleSelectTile(tile.id))}
-            />
-          ))}
-        </div>
+
+        {/* Sections with nothing in them aren't shown at all. */}
+        {favoriteChannels.length > 0 && (
+          <Shelf
+            title="My Channels"
+            items={favoriteChannels}
+            getId={channelId}
+            leftInset={BROWSE_SIDE_PADDING}
+            // With no films or series saved, that row isn't shown — My List's See all ends this one instead.
+            trailing={
+              titleIds.length === 0 ? <SeeAllCard id={MY_LIST_SEE_ALL_ID} label="My List" shape="wide" width={HOME_CARD_WIDTH} onSelect={select(MY_LIST_SEE_ALL_ID)} /> : undefined
+            }
+            trailingId={titleIds.length === 0 ? MY_LIST_SEE_ALL_ID : undefined}
+            renderItem={(channel) => (
+              <ChannelTile
+                id={channelId(channel)}
+                title={channel.name}
+                subtitle={channel.number !== undefined ? `CH ${channel.number}` : undefined}
+                imageUrl={channel.logoUrl}
+                seed={channel.id}
+                isEditing={false}
+                width={HOME_CARD_WIDTH}
+                onSelect={select(channelId(channel))}
+              />
+            )}
+          />
+        )}
+
+        {recent.length > 0 && (
+          <Shelf
+            title="Recently Watched"
+            items={recent}
+            getId={recentId}
+            leftInset={BROWSE_SIDE_PADDING}
+            trailing={<SeeAllCard id={RECENT_SEE_ALL_ID} label="Recently Watched" onSelect={select(RECENT_SEE_ALL_ID)} />}
+            trailingId={RECENT_SEE_ALL_ID}
+            renderItem={(entry) => (
+              <FocusCard
+                id={recentId(entry)}
+                title={entry.title}
+                subtitle={cardSubtitle(entry)}
+                imageUrl={entry.imageUrl}
+                width={POSTER_WIDTH}
+                progress={entry.finished ? undefined : progressOf(entry)}
+                placeholderIcon={entry.kind === "movie" ? SECTION_ICONS.movies : SECTION_ICONS.series}
+                badge={entry.finished ? <CompletedBadge /> : undefined}
+                onSelect={select(recentId(entry))}
+              />
+            )}
+          />
+        )}
+
+        {myTitles.length > 0 && (
+          <Shelf
+            title="My List · Movies & Series"
+            items={myTitles}
+            getId={titleId}
+            leftInset={BROWSE_SIDE_PADDING}
+            trailing={<SeeAllCard id={MY_LIST_SEE_ALL_ID} label="My List" onSelect={select(MY_LIST_SEE_ALL_ID)} />}
+            trailingId={MY_LIST_SEE_ALL_ID}
+            renderItem={(title) => (
+              <FocusCard
+                id={titleId(title)}
+                title={title.name}
+                imageUrl={title.imageUrl}
+                width={POSTER_WIDTH}
+                placeholderIcon={title.kind === "movie" ? SECTION_ICONS.movies : SECTION_ICONS.series}
+                onSelect={select(titleId(title))}
+              />
+            )}
+          />
+        )}
       </main>
 
-      <footer style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "2rem", flexShrink: 0 }}>
+      <footer style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "2rem", flexShrink: 0, padding: `0 ${BROWSE_SIDE_PADDING}` }}>
         <PlaylistStatusBar
           // Only when there's no playlist chip in the header to show it.
           name={canSwitchPlaylist ? undefined : playlistInfo.name || source.name || undefined}
@@ -514,9 +708,8 @@ function tileFaceStyle(isFocused: boolean): React.CSSProperties {
   };
 }
 
-const TILE_RADIUS = "1.5rem";
 
-/** Primary destination: a tall portrait card, large icon over a label. */
+/** A top-row card: 16:9 like a My Channels tile, icon over its label. */
 function PrimaryTile({ tile, onSelect }: { tile: HomeTile; onSelect: () => void }): JSX.Element {
   const isFocused = useIsFocused(tile.id);
   const Icon = tile.icon;
@@ -526,36 +719,14 @@ function PrimaryTile({ tile, onSelect }: { tile: HomeTile; onSelect: () => void 
       <LiftSurface
         as="button"
         isFocused={isFocused}
-        radius={TILE_RADIUS}
+        radius={CARD_RADIUS}
         onClick={onSelect}
         shadow="0 2.5rem 4rem -1rem rgba(0,0,0,0.75), 0 1rem 2rem rgba(0,0,0,0.45)"
-        faceStyle={{ ...tileFaceStyle(isFocused), aspectRatio: "2 / 3", flexDirection: "column", gap: "1.75rem" }}
+        faceStyle={{ ...tileFaceStyle(isFocused), aspectRatio: "16 / 9", flexDirection: "column", gap: "1rem" }}
       >
-        <Icon size="6rem" strokeWidth={1.25} color="currentColor" />
-        <span style={{ fontSize: "2.25rem", fontWeight: 700 }}>{tile.label}</span>
+        <Icon size="3.75rem" strokeWidth={1.25} color="currentColor" />
+        <span style={{ fontSize: "1.75rem", fontWeight: 700 }}>{tile.label}</span>
       </LiftSurface>
-    </Focusable>
-  );
-}
-
-/** Secondary tile: short and wide, icon beside its label. isSpinning rotates the icon (Refresh while a refresh is in flight). */
-function SecondaryTile({ tile, isSpinning, onSelect }: { tile: HomeTile; isSpinning?: boolean; onSelect: () => void }): JSX.Element {
-  const isFocused = useIsFocused(tile.id);
-  const Icon = tile.icon;
-
-  return (
-    <Focusable id={tile.id}>
-      <LiftSurface
-        as="button"
-        isFocused={isFocused}
-        radius={TILE_RADIUS}
-        onClick={onSelect}
-        faceStyle={{ ...tileFaceStyle(isFocused), height: "7rem", gap: "1.25rem" }}
-      >
-        <Icon size="2.75rem" strokeWidth={1.5} color="currentColor" style={isSpinning ? { animation: "iptv-spin 900ms linear infinite" } : undefined} />
-        <span style={{ fontSize: "1.5rem", fontWeight: 700, whiteSpace: "nowrap" }}>{tile.label}</span>
-      </LiftSurface>
-      {isSpinning && <style>{`@keyframes iptv-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>}
     </Focusable>
   );
 }

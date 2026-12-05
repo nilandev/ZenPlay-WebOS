@@ -4,7 +4,7 @@
   "appDescription": "Live TV, movies and series from your own playlists",
   "type": "web",
   "main": "index.html",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "vendor": "Spannable Labs",
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",

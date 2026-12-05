@@ -73,12 +73,12 @@ export function formatWatchedAgo(iso: string, now = Date.now()): string {
   return days === 1 ? "Yesterday" : `${days} days ago`;
 }
 
-function progressOf(entry: WatchHistoryEntry): number | undefined {
+export function progressOf(entry: WatchHistoryEntry): number | undefined {
   if (!entry.durationSeconds || !entry.positionSeconds) return undefined;
   return Math.min(1, Math.max(0, entry.positionSeconds / entry.durationSeconds));
 }
 
-function asChannel(entry: WatchHistoryEntry): Channel {
+export function asChannel(entry: WatchHistoryEntry): Channel {
   return { id: entry.contentId, name: entry.title, streamUrl: entry.streamUrl ?? "", logoUrl: entry.imageUrl, kind: "live", number: entry.channelNumber };
 }
 
@@ -345,7 +345,7 @@ export function HistoryScreen({
   );
 }
 
-function cardSubtitle(entry: WatchHistoryEntry): string | undefined {
+export function cardSubtitle(entry: WatchHistoryEntry): string | undefined {
   if (entry.finished) return `${entry.kind === "series" ? "Series completed" : "Completed"} · ${formatWatchedAgo(entry.updatedAt)}`;
   const left = entry.durationSeconds && entry.positionSeconds !== undefined ? formatTimeLeft(entry.durationSeconds - entry.positionSeconds) : null;
   if (entry.kind === "series") return [entry.subtitle, entry.positionSeconds ? left : null].filter(Boolean).join(" · ") || undefined;
@@ -353,7 +353,7 @@ function cardSubtitle(entry: WatchHistoryEntry): string | undefined {
 }
 
 /** Green ✓ on completed titles. */
-function CompletedBadge(): JSX.Element {
+export function CompletedBadge(): JSX.Element {
   return (
     <span
       aria-label="Completed"
