@@ -1,4 +1,4 @@
-import { Focusable, LiftSurface, SECTION_ICONS, TV_TEXT, URLImage, useIsFocused } from "@ui";
+import { Focusable, LiftSurface, SECTION_ICONS, slateBackground, slateEdge, TV_TEXT, URLImage, useIsFocused } from "@ui";
 import { X } from "lucide-react";
 
 /** Red ✕ shown on every card while a list is in edit (remove) mode — My List and Recently Watched. */
@@ -33,7 +33,7 @@ export function ChannelTile({
   isEditing,
   onSelect,
   width = "24rem",
-  tinted = false,
+  raised = false,
 }: {
   id: string;
   title: string;
@@ -44,12 +44,15 @@ export function ChannelTile({
   onSelect: () => void;
   /** Defaults to the My List / Recently Watched tile size. */
   width?: string;
-  /** A colour of its own (picked from `seed`) instead of the neutral grey — Home's My Channels. */
-  tinted?: boolean;
+  /**
+   * The slate face (see ui/slate.ts) — the same as Home's other non-artwork cards — so each tile
+   * stands out clearly from the page in the grid it shares with the top-row cards.
+   */
+  raised?: boolean;
 }): JSX.Element {
   const isFocused = useIsFocused(id);
-  const background = tinted
-    ? tintedTileBackground(seed, isFocused)
+  const background = raised
+    ? slateBackground(isFocused)
     : isFocused
       ? "linear-gradient(160deg, #3a3d48 0%, #262830 100%)"
       : "linear-gradient(160deg, #23252d 0%, #17181d 100%)";
@@ -68,6 +71,7 @@ export function ChannelTile({
         faceStyle={{
           aspectRatio: "16 / 9",
           background,
+          boxShadow: raised ? slateEdge(isFocused) : undefined,
         }}
       >
         <div style={{ position: "absolute", top: "1.25rem", left: "2.5rem", right: "2.5rem", bottom: subtitle ? "4.5rem" : "3.25rem" }}>
@@ -89,23 +93,4 @@ export function ChannelTile({
       </LiftSurface>
     </Focusable>
   );
-}
-
-/** A stable hue (0–359) for a string, so a channel always gets the same colour. */
-function hueFor(seed: string): number {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) | 0;
-  return Math.abs(hash) % 360;
-}
-
-/**
- * A channel tile's own colour: a deep, muted gradient in a hue picked from the channel id — dark
- * enough that white text and most logos stay readable, coloured enough that a row of channels isn't
- * a run of identical grey slabs. Focused, it brightens a step. Comma hsl() syntax for older webOS browsers.
- */
-function tintedTileBackground(seed: string, isFocused: boolean): string {
-  const hue = hueFor(seed);
-  return isFocused
-    ? `linear-gradient(160deg, hsl(${hue}, 48%, 36%) 0%, hsl(${hue}, 42%, 20%) 100%)`
-    : `linear-gradient(160deg, hsl(${hue}, 42%, 25%) 0%, hsl(${hue}, 36%, 13%) 100%)`;
 }

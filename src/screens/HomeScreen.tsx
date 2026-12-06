@@ -18,6 +18,11 @@ import {
   SECTION_ICONS,
   SeeAllCard,
   Shelf,
+  slateBackground,
+  slateEdge,
+  TV_HEADING,
+  TV_TEXT,
+  URLImage,
   useFocusStore,
   useRemoteInput,
   useIsFocused,
@@ -32,7 +37,7 @@ import { useFavoritesRevision } from "../use-favorites-revision.js";
 import { useLiveChannels } from "../use-live-channels.js";
 import { PLAYLIST_CHIP_ID, PlaylistChip, PlaylistPicker } from "./PlaylistPicker.js";
 import { useSavedRecords } from "./FavouritesScreen.js";
-import { cardSubtitle, CompletedBadge, progressOf } from "./HistoryScreen.js";
+import { cardSubtitle, progressOf } from "./HistoryScreen.js";
 import { ChannelTile } from "./ListTiles.js";
 import { getSourceSyncState, useSourceSyncState } from "../sync/sync-store.js";
 import { describeRunningSync, describeSyncFailure, formatCounts, formatSyncedAgo, readSyncSummary, useSyncSummary } from "../sync/sync-summary.js";
@@ -47,16 +52,20 @@ export interface HomeTile {
 }
 
 /**
- * The four destinations and App Settings, as cards across the top, each in its own colour so the row
- * reads at a glance. Ids match App.tsx's TabId values, so selecting one is just onSelectTile(id).
+ * The four destinations and App Settings, as cards across the top. Their colours are one warm family
+ * taken from the ZenPlay mark (ember → orange → amber → gold, then a warm taupe for Settings), so the
+ * row belongs to the brand and its amber accent, and stands apart from the cool slate cards below it.
+ * Ids match App.tsx's TabId values, so selecting one is just onSelectTile(id).
  */
 const PRIMARY_TILES: HomeTile[] = [
-  { id: "live", label: "Live TV", icon: SECTION_ICONS.live, color: { from: "#E5484D", to: "#8E1B2C", glow: "rgba(229,72,77,0.55)" } },
-  { id: "movies", label: "Movies", icon: SECTION_ICONS.movies, color: { from: "#F29A1F", to: "#9A4A0C", glow: "rgba(242,154,31,0.55)" } },
-  { id: "series", label: "Series", icon: SECTION_ICONS.series, color: { from: "#8E5CF6", to: "#46239A", glow: "rgba(142,92,246,0.55)" } },
-  { id: "guide", label: "Guide", icon: SECTION_ICONS.guide, color: { from: "#14B8A6", to: "#0A615A", glow: "rgba(20,184,166,0.5)" } },
-  { id: "settings", label: "Settings", icon: SECTION_ICONS.settings, color: { from: "#64748B", to: "#2B3442", glow: "rgba(100,116,139,0.5)" } },
+  { id: "live", label: "Live TV", icon: SECTION_ICONS.live, color: { from: "#D9541E", to: "#6E230B", glow: "rgba(217,84,30,0.5)" } },
+  { id: "movies", label: "Movies", icon: SECTION_ICONS.movies, color: { from: "#E8771A", to: "#7A360A", glow: "rgba(232,119,26,0.5)" } },
+  { id: "series", label: "Series", icon: SECTION_ICONS.series, color: { from: "#E0921F", to: "#7A4A0B", glow: "rgba(224,146,31,0.5)" } },
+  { id: "guide", label: "Guide", icon: SECTION_ICONS.guide, color: { from: "#C79A3A", to: "#5E4313", glow: "rgba(199,154,58,0.45)" } },
+  { id: "settings", label: "Settings", icon: SECTION_ICONS.settings, color: { from: "#8C6B4E", to: "#3A2A1C", glow: "rgba(140,107,78,0.45)" } },
 ];
+/** Focus id of the See all card that ends the channels in Home's grid and opens the whole of My List. */
+const MY_LIST_GRID_SEE_ALL_ID = "favourites";
 
 /**
  * Back on Home closes the app — Home is the root, so there's nowhere left
@@ -70,13 +79,18 @@ const BACK_TO_EXIT_GRACE_MS = 500;
 
 const SCOPE = "home-grid";
 /** How many items each section shows; the rows end in "See all" for the full screen. */
-const RECENT_LIMIT = 10;
+/** Recently Watched: one light row of the last few — four compact cards plus See all fill the grid's five columns. */
+const RECENT_LIMIT = 4;
 const MY_TITLES_LIMIT = 10;
 /**
- * Cards across the screen in the top row, which My Channels' cards are sized to match: the top row's
- * five fill the width exactly, and My Channels shows five at a time and scrolls sideways for the rest.
+ * Columns of Home's grid: the top row's five cards, then up to two rows of My List's channels in the
+ * same grid — same size, same gaps, no heading, no scrolling.
  */
 const HOME_COLUMNS = 5;
+/** At most two rows of channels: nine, then My List's See all card in the tenth slot. */
+const MY_CHANNELS_LIMIT = 2 * HOME_COLUMNS - 1;
+/** Space between the grid's rows: room for a focused card's lift and glow. */
+const HOME_ROW_GAP = "3rem";
 const HOME_CARD_WIDTH = `calc((100vw - 2 * ${BROWSE_SIDE_PADDING} - ${HOME_COLUMNS - 1} * ${BROWSE_GAP}) / ${HOME_COLUMNS})`;
 /** Shared by the top-row cards and the channel tiles, so the two rows look the same. */
 const CARD_RADIUS = "1rem";
@@ -133,7 +147,7 @@ export function __resetHomeFocusMemoryForTests(): void {
  * The whole page as one focus graph. The header is the profile chip on the
  * left and, in the top-right corner, the playlist chip (when there's more
  * than one playlist), Search and Refresh. Below it the rows — the five
- * top-row cards, My Channels, Recently Watched, then My List's films and
+ * top-row cards, up to two rows of My List's channels, Recently Watched, then My List's films and
  * series — link Up/Down by nearest column. Up from the cards reaches the
  * header item above: the profile chip over the left half, Search over
  * Series and Guide, Refresh over Settings.
@@ -183,9 +197,10 @@ export interface HomeScreenProps {
  * Home, laid out like Apple TV / Google TV without the hero artwork or
  * carousels: a top bar (profile chip, clock; Search and Refresh Playlist as
  * icons in the top-right corner), the four destinations and Settings as
- * cards, then My Channels (every channel in My List, newest
- * first, scrolling sideways), Recently Watched (the latest ten films and series) and My
- * List's latest ten films and series. Back exits the app.
+ * cards, then — in the same grid, no heading — up to nine channels from My
+ * List, newest first, and a See all card for My List; then Recently Watched (the last
+ * four films and episodes, as compact cards) and My List's latest ten films
+ * and series. Back exits the app.
  *
  * Everything here is a local read: history and My List from localStorage,
  * and — only when My List has something in it — the live channel list and
@@ -274,7 +289,7 @@ export function HomeScreen({
     enabled: false,
   });
 
-  // Recently Watched: the latest films and series, newest first (channels are in My Channels).
+  // Recently Watched: the latest films and series, newest first (channels are in the grid under the top row).
   const recent = useMemo(() => {
     void refreshKey;
     return loadWatchHistory(profile.id, source.id)
@@ -316,6 +331,8 @@ export function HomeScreen({
     const byId = new Map(numberedLive.map((c) => [c.id, c]));
     return liveFavoriteIds.flatMap((id) => byId.get(id) ?? []);
   }, [numberedLive, liveFavoriteIds]);
+  // The channels Home's grid shows, followed by My List's See all card.
+  const homeChannels = useMemo(() => favoriteChannels.slice(0, MY_CHANNELS_LIMIT), [favoriteChannels]);
 
   const openRecent = useCallback(
     (entry: WatchHistoryEntry) => {
@@ -366,7 +383,7 @@ export function HomeScreen({
     if (id === MY_LIST_SEE_ALL_ID) return onSelectTile("favourites");
     const entry = recent.find((candidate) => recentId(candidate) === id);
     if (entry) return openRecent(entry);
-    const channel = favoriteChannels.find((candidate) => channelId(candidate) === id);
+    const channel = homeChannels.find((candidate) => channelId(candidate) === id);
     if (channel) return openChannel(channel);
     const title = myTitles.find((candidate) => titleId(candidate) === id);
     if (title) return openTitle(title);
@@ -374,7 +391,7 @@ export function HomeScreen({
   };
 
   const recentIds = recent.map(recentId);
-  const channelIds = favoriteChannels.map(channelId);
+  const channelIds = homeChannels.map(channelId);
   const titleIds = myTitles.map(titleId);
   const layoutKey = `${channelIds.join(",")}|${recentIds.join(",")}|${titleIds.join(",")}`;
   useEffect(() => {
@@ -383,11 +400,13 @@ export function HomeScreen({
       setGraph(SCOPE, []);
       return;
     }
-    // My List's See all ends the Movies & Series row, or — with no titles saved — the My Channels grid.
-    const channelRow = titleIds.length === 0 && channelIds.length > 0 ? [...channelIds, MY_LIST_SEE_ALL_ID] : channelIds;
+    // The channels continue Home's grid, five to a row, ending with My List's See all card.
+    const channelCells = channelIds.length > 0 ? [...channelIds, MY_LIST_GRID_SEE_ALL_ID] : [];
+    const channelRows: string[][] = [];
+    for (let i = 0; i < channelCells.length; i += HOME_COLUMNS) channelRows.push(channelCells.slice(i, i + HOME_COLUMNS));
     const rows = [
       PRIMARY_TILES.map((tile) => tile.id),
-      ...(channelRow.length > 0 ? [channelRow] : []),
+      ...channelRows,
       ...(recentIds.length > 0 ? [[...recentIds, RECENT_SEE_ALL_ID]] : []),
       ...(titleIds.length > 0 ? [[...titleIds, MY_LIST_SEE_ALL_ID]] : []),
     ];
@@ -466,62 +485,58 @@ export function HomeScreen({
       </header>
 
       <main style={{ flex: 1 }}>
-        <div style={{ display: "grid", gridTemplateColumns: `repeat(${HOME_COLUMNS}, ${HOME_CARD_WIDTH})`, gap: BROWSE_GAP, padding: `3rem ${BROWSE_SIDE_PADDING} 3.5rem` }}>
+        {/* One grid: the top-row cards, then My List's channels (up to two rows) under them in the same columns. */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: `repeat(${HOME_COLUMNS}, ${HOME_CARD_WIDTH})`,
+            columnGap: BROWSE_GAP,
+            rowGap: HOME_ROW_GAP,
+            padding: `3rem ${BROWSE_SIDE_PADDING} 3.5rem`,
+          }}
+        >
           {PRIMARY_TILES.map((tile) => (
             <PrimaryTile key={tile.id} tile={tile} onSelect={select(tile.id)} />
           ))}
+          {homeChannels.map((channel) => (
+            <ChannelTile
+              key={channel.id}
+              id={channelId(channel)}
+              title={channel.name}
+              subtitle={channel.number !== undefined ? `CH ${channel.number}` : undefined}
+              imageUrl={channel.logoUrl}
+              seed={channel.id}
+              isEditing={false}
+              raised
+              width="100%"
+              onSelect={select(channelId(channel))}
+            />
+          ))}
+          {homeChannels.length > 0 && (
+            <SeeAllCard id={MY_LIST_GRID_SEE_ALL_ID} label="My List" shape="wide" width="100%" onSelect={select(MY_LIST_GRID_SEE_ALL_ID)} />
+          )}
         </div>
 
         {/* Sections with nothing in them aren't shown at all. */}
-        {favoriteChannels.length > 0 && (
-          <Shelf
-            title="My Channels"
-            items={favoriteChannels}
-            getId={channelId}
-            leftInset={BROWSE_SIDE_PADDING}
-            // With no films or series saved, that row isn't shown — My List's See all ends this one instead.
-            trailing={
-              titleIds.length === 0 ? <SeeAllCard id={MY_LIST_SEE_ALL_ID} label="My List" shape="wide" width={HOME_CARD_WIDTH} onSelect={select(MY_LIST_SEE_ALL_ID)} /> : undefined
-            }
-            trailingId={titleIds.length === 0 ? MY_LIST_SEE_ALL_ID : undefined}
-            renderItem={(channel) => (
-              <ChannelTile
-                id={channelId(channel)}
-                title={channel.name}
-                subtitle={channel.number !== undefined ? `CH ${channel.number}` : undefined}
-                imageUrl={channel.logoUrl}
-                seed={channel.id}
-                isEditing={false}
-                tinted
-                width={HOME_CARD_WIDTH}
-                onSelect={select(channelId(channel))}
-              />
-            )}
-          />
-        )}
-
         {recent.length > 0 && (
-          <Shelf
-            title="Recently Watched"
-            items={recent}
-            getId={recentId}
-            leftInset={BROWSE_SIDE_PADDING}
-            trailing={<SeeAllCard id={RECENT_SEE_ALL_ID} label="Recently Watched" onSelect={select(RECENT_SEE_ALL_ID)} />}
-            trailingId={RECENT_SEE_ALL_ID}
-            renderItem={(entry) => (
-              <FocusCard
-                id={recentId(entry)}
-                title={entry.title}
-                subtitle={cardSubtitle(entry)}
-                imageUrl={entry.imageUrl}
-                width={POSTER_WIDTH}
-                progress={entry.finished ? undefined : progressOf(entry)}
-                placeholderIcon={entry.kind === "movie" ? SECTION_ICONS.movies : SECTION_ICONS.series}
-                badge={entry.finished ? <CompletedBadge /> : undefined}
-                onSelect={select(recentId(entry))}
+          // A light row rather than a shelf of posters: no sideways scrolling, a small thumbnail per
+          // card, in the grid's columns — the last four watched, then See all.
+          <section style={{ marginBottom: "3rem" }}>
+            <h2 style={{ fontSize: TV_HEADING, fontWeight: 600, color: "var(--accent)", margin: `0 ${BROWSE_SIDE_PADDING} 1.5rem` }}>Recently Watched</h2>
+            <div style={{ display: "grid", gridTemplateColumns: `repeat(${HOME_COLUMNS}, ${HOME_CARD_WIDTH})`, columnGap: BROWSE_GAP, padding: `0 ${BROWSE_SIDE_PADDING}` }}>
+              {recent.map((entry) => (
+                <RecentCard key={recentId(entry)} id={recentId(entry)} entry={entry} onSelect={select(recentId(entry))} />
+              ))}
+              <SeeAllCard
+                id={RECENT_SEE_ALL_ID}
+                label="Recently Watched"
+                width="100%"
+                height={RECENT_CARD_HEIGHT}
+                focusedScale={RECENT_FOCUSED_SCALE}
+                onSelect={select(RECENT_SEE_ALL_ID)}
               />
-            )}
-          />
+            </div>
+          </section>
         )}
 
         {myTitles.length > 0 && (
@@ -707,7 +722,56 @@ function tileFaceStyle(tile: HomeTile, isFocused: boolean): React.CSSProperties 
   };
 }
 
-/** A top-row card: 16:9 like a My Channels tile, icon over its label. */
+/** Height of a Recently Watched card — a compact strip, not a poster. */
+const RECENT_CARD_HEIGHT = "8.5rem";
+const RECENT_SHADOW = "0 1rem 2rem -0.5rem rgba(0,0,0,0.6)";
+const RECENT_FOCUSED_SCALE = 1.05;
+
+function recentFaceStyle(isFocused: boolean): React.CSSProperties {
+  return {
+    height: RECENT_CARD_HEIGHT,
+    display: "flex",
+    alignItems: "center",
+    // The same dark slate as the channel tiles above and every See all card.
+    background: slateBackground(isFocused),
+    boxShadow: slateEdge(isFocused),
+  };
+}
+
+/**
+ * A recently watched film or episode as a compact card: a small thumbnail beside its title and
+ * where it's up to, with a thin progress bar along the bottom. Light on purpose — one small image
+ * per card, a smaller lift and shadow than a poster — so Home scrolls smoothly on a TV.
+ */
+function RecentCard({ id, entry, onSelect }: { id: string; entry: WatchHistoryEntry; onSelect: () => void }): JSX.Element {
+  const isFocused = useIsFocused(id);
+  const progress = entry.finished ? undefined : progressOf(entry);
+  const subtitle = cardSubtitle(entry);
+  return (
+    <Focusable id={id}>
+      <LiftSurface as="button" isFocused={isFocused} radius={CARD_RADIUS} focusedScale={RECENT_FOCUSED_SCALE} shadow={RECENT_SHADOW} onClick={onSelect} faceStyle={recentFaceStyle(isFocused)}>
+        <div style={{ width: "4.75rem", height: "7rem", margin: "0 1rem 0 0.75rem", borderRadius: "0.5rem", overflow: "hidden", flexShrink: 0 }}>
+          <URLImage src={entry.imageUrl} alt="" seed={entry.contentId} placeholderIcon={entry.kind === "movie" ? SECTION_ICONS.movies : SECTION_ICONS.series} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0, paddingRight: "1rem", textAlign: "left" }}>
+          <div style={{ fontSize: TV_TEXT, fontWeight: 700, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{entry.title}</div>
+          {subtitle && (
+            <div style={{ marginTop: "0.375rem", fontSize: "1.0625rem", color: "rgba(255,255,255,0.65)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {subtitle}
+            </div>
+          )}
+        </div>
+        {progress !== undefined && (
+          <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "0.3rem", background: "rgba(255,255,255,0.15)" }}>
+            <div style={{ width: `${Math.round(progress * 100)}%`, height: "100%", background: "var(--accent)" }} />
+          </div>
+        )}
+      </LiftSurface>
+    </Focusable>
+  );
+}
+
+/** A top-row card: 16:9 like the channel tiles under it, icon over its label. */
 function PrimaryTile({ tile, onSelect }: { tile: HomeTile; onSelect: () => void }): JSX.Element {
   const isFocused = useIsFocused(tile.id);
   const Icon = tile.icon;

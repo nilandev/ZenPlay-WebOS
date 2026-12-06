@@ -454,7 +454,7 @@ describe("HomeScreen Recently Watched and My List", () => {
     liveChannels.length = 0;
   });
 
-  it("shows the ten most recent films and series, newest first, without channels, and opens them", () => {
+  it("shows the last four films and series, newest first, as compact cards without channels, and opens them", () => {
     for (let i = 1; i <= 12; i++) {
       recordWatchHistory({ ...base, kind: "movie", contentId: `m${i}`, title: `Film ${i}`, streamUrl: `f${i}`, positionSeconds: 60, durationSeconds: 6000 });
     }
@@ -463,9 +463,10 @@ describe("HomeScreen Recently Watched and My List", () => {
     const onSelectTile = vi.fn();
     render(<HomeScreen source={source} platform="web" profile={profile} onSelectTile={onSelectTile} onOpenProfiles={() => {}} {...noPlayback} onPlayMovie={onPlayMovie} />);
 
+    expect(screen.getByRole("heading", { name: "Recently Watched" })).toBeTruthy();
     expect(screen.getByText("Film 12")).toBeTruthy();
-    expect(screen.getByText("Film 3")).toBeTruthy();
-    expect(screen.queryByText("Film 2")).toBeNull();
+    expect(screen.getByText("Film 9")).toBeTruthy();
+    expect(screen.queryByText("Film 8")).toBeNull();
     expect(screen.queryByText("News 24")).toBeNull();
 
     press("ArrowDown");
@@ -473,43 +474,66 @@ describe("HomeScreen Recently Watched and My List", () => {
     press("Enter");
     expect(onPlayMovie).toHaveBeenCalledWith(expect.objectContaining({ id: "m12" }), { resume: true });
 
-    act(() => useFocusStore.getState().focus("home-recent:movie:m3"));
+    act(() => useFocusStore.getState().focus("home-recent:movie:m9"));
     press("ArrowRight");
-    expect(useFocusStore.getState().focusedId).toBe("home-recent-all");
+    expect(useFocusStore.getState().focusedId).toBe("home-recent-all"); // the fifth column
     press("Enter");
     expect(onSelectTile).toHaveBeenCalledWith("history");
   });
 
-  it("lists every channel in My List as My Channels, newest first, in one sideways-scrolling row, and plays one with My List as the lineup", () => {
+  it("shows up to nine My List channels under the top row in the same grid, then a See all card for My List — no heading, no scrolling — and plays one with My List as the lineup", () => {
     for (let i = 1; i <= 12; i++) liveChannels.push({ id: `c${i}`, name: `Channel ${i}`, streamUrl: `l${i}`, kind: "live" });
     for (let i = 1; i <= 12; i++) toggleFavorite(profile.id, source.id, "live", `c${i}`);
-    toggleFavorite(profile.id, source.id, "movie", "m1"); // not a channel
+    savedMovies.push({ id: "m1", name: "Inception", streamUrl: "f1", kind: "movie" });
+    toggleFavorite(profile.id, source.id, "movie", "m1");
     const onPlayChannel = vi.fn();
     render(<HomeScreen source={source} platform="web" profile={profile} onSelectTile={() => {}} onOpenProfiles={() => {}} {...noPlayback} onPlayChannel={onPlayChannel} />);
 
+    expect(screen.queryByRole("heading", { name: "My Channels" })).toBeNull();
     expect(screen.getByText("Channel 12")).toBeTruthy();
-    expect(screen.getByText("Channel 1")).toBeTruthy(); // all twelve, not just the first ten
+    expect(screen.getByText("Channel 4")).toBeTruthy(); // the newest nine…
+    expect(screen.queryByText("Channel 3")).toBeNull(); // …and no more
 
-    expect(screen.getByRole("heading", { name: "My Channels" })).toBeTruthy();
-
-    // My Channels sits right under the cards, as one row.
+    // Down from the top row: the first row of channels, then the second, then the next section.
     press("ArrowDown");
     expect(useFocusStore.getState().focusedId).toBe("home-mylist:c12");
     press("ArrowDown");
-    expect(useFocusStore.getState().focusedId).toBe("home-mylist:c12"); // one row only
-    // No films or series saved: that row and its title are left out, and My List's See all ends this row instead.
-    expect(screen.queryByRole("heading", { name: "My List · Movies & Series" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Recently Watched" })).toBeNull();
-    act(() => useFocusStore.getState().focus("home-mylist:c1"));
+    expect(useFocusStore.getState().focusedId).toBe("home-mylist:c7");
     press("ArrowRight");
-    expect(useFocusStore.getState().focusedId).toBe("home-mylist-all");
+    press("ArrowRight");
+    press("ArrowRight");
+    press("ArrowRight");
+    expect(useFocusStore.getState().focusedId).toBe("favourites"); // the tenth slot: See all (My List)
+    press("ArrowRight");
+    expect(useFocusStore.getState().focusedId).toBe("favourites"); // the grid's edge — no scrolling row
+    act(() => useFocusStore.getState().focus("home-mylist:c7"));
+    press("ArrowDown");
+    expect(useFocusStore.getState().focusedId).toBe("home-mylist-title:movie:m1"); // the next section
 
     act(() => useFocusStore.getState().focus("home-mylist:c12"));
     press("Enter");
     const [channel, lineup] = onPlayChannel.mock.calls[0];
     expect(channel.id).toBe("c12");
-    expect(lineup.lineup.map((c: Channel) => c.id)).toEqual(["c12", "c11", "c10", "c9", "c8", "c7", "c6", "c5", "c4", "c3", "c2", "c1"]);
-    expect(lineup.directory).toHaveLength(12);
+    expect(lineup.lineup.map((c: Channel) => c.id)).toEqual(["c12", "c11", "c10", "c9", "c8", "c7", "c6", "c5", "c4", "c3", "c2", "c1"]); // CH+/− still walks all of My List
+  });
+
+  it("ends the channels with a See all card that opens My List, however few channels there are", () => {
+    for (let i = 1; i <= 3; i++) liveChannels.push({ id: `c${i}`, name: `Channel ${i}`, streamUrl: `l${i}`, kind: "live" });
+    for (let i = 1; i <= 3; i++) toggleFavorite(profile.id, source.id, "live", `c${i}`);
+    const onSelectTile = vi.fn();
+    render(<HomeScreen source={source} platform="web" profile={profile} onSelectTile={onSelectTile} onOpenProfiles={() => {}} {...noPlayback} />);
+
+    expect(screen.getByRole("button", { name: "See all My List" })).toBeTruthy();
+    act(() => useFocusStore.getState().focus("home-mylist:c1"));
+    press("ArrowRight");
+    expect(useFocusStore.getState().focusedId).toBe("favourites");
+    press("Enter");
+    expect(onSelectTile).toHaveBeenCalledWith("favourites");
+  });
+
+  it("shows no See all card in the grid when My List has no channels", () => {
+    renderHome();
+    expect(screen.queryByRole("button", { name: /^See all/ })).toBeNull();
   });
 
   it("ends with My List's latest films and series; a film plays, a series opens", () => {

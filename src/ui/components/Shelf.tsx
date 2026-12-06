@@ -18,7 +18,7 @@ export interface ShelfProps<T> {
 
 /**
  * A horizontally-scrolling row of focusable cards, Apple TV "shelf" style.
- * The row auto-scrolls to keep the focused card in view; focus-graph wiring
+ * The row scrolls only when the focused card isn't already in view (see shelfScrollTarget); focus-graph wiring
  * (left/right within the row, up/down across rows) is the caller's job via
  * buildShelfFocusGraph, since only the screen composing multiple shelves
  * knows the full cross-row layout.
@@ -31,6 +31,36 @@ export interface ShelfProps<T> {
  * own scrollIntoView for the cards inside), so there's exactly one scroll
  * request per press instead of two competing ones.
  */
+/** A focused card grows (LiftSurface's scale 1.1, ~5% each side): keep that much clear when deciding it's in view. */
+const FOCUS_GROWTH = 0.05;
+
+/**
+ * Where a shelf should scroll to show the focused card, or null to stay put. Apple TV-style: the row
+ * only moves when the card isn't already fully in view, and then just far enough to bring it in at
+ * the row's own inset — so moving Down from the 5th column of one row onto the 5th card of the next,
+ * already on screen, doesn't slide that row along. (Centring every focused card did, which looked odd.)
+ * Positions are in the track's own coordinates: its padding is the row's left inset and right margin.
+ */
+export function shelfScrollTarget(m: {
+  scrollLeft: number;
+  clientWidth: number;
+  paddingLeft: number;
+  paddingRight: number;
+  cardLeft: number;
+  cardWidth: number;
+}): number | null {
+  const margin = m.cardWidth * FOCUS_GROWTH;
+  const cardStart = m.cardLeft - margin;
+  const cardEnd = m.cardLeft + m.cardWidth + margin;
+  const viewStart = m.scrollLeft + m.paddingLeft;
+  const viewEnd = m.scrollLeft + m.clientWidth - m.paddingRight;
+  let target: number | null = null;
+  if (cardStart < viewStart) target = Math.max(0, cardStart - m.paddingLeft);
+  else if (cardEnd > viewEnd) target = cardEnd + m.paddingRight - m.clientWidth;
+  // Already there (e.g. the first card, whose lift reaches into the row's inset at scroll 0).
+  return target !== null && Math.abs(target - m.scrollLeft) >= 1 ? target : null;
+}
+
 export function Shelf<T>({ title, items, getId, renderItem, trailing, trailingId, leftInset = BROWSE_CONTENT_LEFT }: ShelfProps<T>): JSX.Element {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -51,10 +81,19 @@ export function Shelf<T>({ title, items, getId, renderItem, trailing, trailingId
       if (!focusedId || !ids.has(focusedId) || !track) return;
       const focusedEl = Array.from(track.querySelectorAll<HTMLElement>("[data-focus-id]")).find((el) => el.dataset.focusId === focusedId);
       if (!focusedEl) return;
-      // Centre the card horizontally. The track is position: relative, so
-      // offsetLeft is measured against it; setting scrollLeft picks up the
+      // Scroll only as far as needed to show the card (see shelfScrollTarget). The track is
+      // position: relative, so offsetLeft is measured against it; setting scrollLeft picks up the
       // track's own scroll-behavior: smooth.
-      track.scrollLeft = focusedEl.offsetLeft - (track.clientWidth - focusedEl.offsetWidth) / 2;
+      const style = getComputedStyle(track);
+      const target = shelfScrollTarget({
+        scrollLeft: track.scrollLeft,
+        clientWidth: track.clientWidth,
+        paddingLeft: parseFloat(style.paddingLeft) || 0,
+        paddingRight: parseFloat(style.paddingRight) || 0,
+        cardLeft: focusedEl.offsetLeft,
+        cardWidth: focusedEl.offsetWidth,
+      });
+      if (target !== null) track.scrollLeft = target;
       sectionRef.current?.scrollIntoView?.({ block: "nearest" });
     }
 
