@@ -65,6 +65,17 @@ function type(text: string): void {
 }
 const focusedId = () => useFocusStore.getState().focusedId;
 
+/**
+ * Focuses a result once the screen has registered it for D-pad navigation. A result's text can be on
+ * screen a moment before the effect that registers it has run (on a slow CI machine especially), and
+ * focus() ignores an id it doesn't know yet — the next Select would then act on whatever was focused.
+ */
+async function focusWhenReady(id: string): Promise<void> {
+  await vi.waitFor(() => expect(useFocusStore.getState().nodes[id]).toBeDefined());
+  act(() => useFocusStore.getState().focus(id));
+  expect(focusedId()).toBe(id);
+}
+
 function renderSearch(overrides: Partial<Parameters<typeof SearchScreen>[0]> = {}) {
   const props = { source, platform: "web" as const, profile, onPlayMovie: vi.fn(), onPlayChannel: vi.fn(), onOpenSeries: vi.fn(), onContinueSeries: vi.fn(), onBack: vi.fn(), ...overrides };
   return { ...render(<SearchScreen {...props} />), props };
@@ -161,11 +172,11 @@ describe("SearchScreen", () => {
     type("mat");
     await screen.findByText("Matrix Chronicles");
 
-    act(() => useFocusStore.getState().focus("search:vod:1"));
+    await focusWhenReady("search:vod:1");
     press("Enter");
     expect(props.onPlayMovie).toHaveBeenCalledWith(expect.objectContaining({ id: "1", name: "Matrix Reloaded" }));
 
-    act(() => useFocusStore.getState().focus("search:series:3"));
+    await focusWhenReady("search:series:3");
     press("Enter");
     expect(props.onOpenSeries).toHaveBeenCalledWith("3");
 
@@ -187,7 +198,7 @@ describe("SearchScreen", () => {
     expect(screen.queryByText("Star 0")).toBeNull(); // the 21st onwards are behind See all
     expect(document.querySelectorAll('[data-focus-id^="search:vod:"]')).toHaveLength(20);
 
-    act(() => useFocusStore.getState().focus("search:see-all:vod"));
+    await focusWhenReady("search:see-all:vod");
     press("Enter");
     expect(await screen.findByText("25 matches for “star”")).toBeTruthy();
     await vi.waitFor(() => expect(document.querySelectorAll('[data-focus-id^="search-grid:vod:"]')).toHaveLength(25));
@@ -240,7 +251,7 @@ describe("SearchScreen", () => {
     expect(screen.getByRole("heading", { name: "Live TV" })).toBeTruthy();
     expect(screen.getByText("CH 1 · Now: The News at Six")).toBeTruthy();
 
-    act(() => useFocusStore.getState().focus("search:live:ch-2"));
+    await focusWhenReady("search:live:ch-2");
     press("Enter");
     const [channel, lineup] = (props.onPlayChannel as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(channel).toMatchObject({ id: "ch-2", name: "BBC Two", number: 3 });
@@ -273,7 +284,7 @@ describe("SearchScreen", () => {
     await screen.findByText("Matrix Reloaded");
     expect(loadRecentSearches(profile.id, source.id)).toEqual([]); // typing alone records nothing
 
-    act(() => useFocusStore.getState().focus("search:vod:1"));
+    await focusWhenReady("search:vod:1");
     press("Enter");
     expect(loadRecentSearches(profile.id, source.id)).toEqual(["mat"]);
     first.unmount();
@@ -281,7 +292,7 @@ describe("SearchScreen", () => {
 
     renderSearch();
     expect(screen.getByRole("heading", { name: "Recent searches" })).toBeTruthy();
-    act(() => useFocusStore.getState().focus("search:recent:0"));
+    await focusWhenReady("search:recent:0");
     press("Enter");
     expect(screen.getByRole("searchbox").textContent).toBe("mat");
     expect(await screen.findByText("Matrix Reloaded")).toBeTruthy();
@@ -293,7 +304,7 @@ describe("SearchScreen", () => {
     const { props } = renderSearch();
     expect(await screen.findByRole("heading", { name: "Recently Watched" })).toBeTruthy();
 
-    act(() => useFocusStore.getState().focus("search:history:movie:9"));
+    await focusWhenReady("search:history:movie:9");
     press("Enter");
     expect(props.onPlayMovie).toHaveBeenCalledWith(expect.objectContaining({ id: "9", name: "Heat" }), { resume: true });
   });
